@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#2563eb">
+    <title>HRIS &amp; Tugas VIP</title>
+
+    <!-- Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- Styles Kustom -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="text-slate-800 antialiased relative overflow-x-hidden">
+
+    <!-- CONTAINER NOTIFIKASI -->
+    <div id="toast-container" class="fixed top-4 left-4 right-4 md:left-auto md:w-96 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- CONTAINER LOGIN -->
+    <div id="loginView" class="min-h-screen flex items-center justify-center hidden bg-slate-50 relative overflow-hidden px-4">
+        <div class="absolute top-0 right-0 w-48 h-48 bg-blue-100 rounded-bl-full z-0 opacity-60"></div>
+        <div class="absolute bottom-0 left-0 w-32 h-32 bg-emerald-100 rounded-tr-full z-0 opacity-60"></div>
+
+        <div class="w-full max-w-sm relative z-10 bg-white p-6 md:p-8 rounded-3xl shadow-xl border border-slate-100">
+            <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-5 shadow-inner">
+                <i class="fa-solid fa-user-shield"></i>
+            </div>
+            <h2 class="text-2xl font-extrabold text-slate-800 text-center mb-1 tracking-tight">Login Portal</h2>
+            <p class="text-xs text-slate-500 text-center mb-8 font-medium">Khusus HRD, Owner &amp; Bendahara</p>
+
+            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label for="loginUsername" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5 ml-1">Username</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i data-lucide="user" class="w-4 h-4 text-slate-400"></i>
+                        </div>
+                        <input type="text" id="loginUsername" class="pl-11 w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm font-medium" placeholder="Masukkan username" required autocomplete="username">
+                    </div>
+                </div>
+                <div>
+                    <label for="loginPassword" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5 ml-1">Password</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i data-lucide="lock" class="w-4 h-4 text-slate-400"></i>
+                        </div>
+                        <input type="password" id="loginPassword" class="pl-11 pr-11 w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm font-medium" placeholder="••••••••" required autocomplete="current-password">
+                        <button type="button" onclick="togglePasswordVisibility('loginPassword', this)" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600" aria-label="Tampilkan atau sembunyikan password">
+                            <i class="fa-regular fa-eye text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" id="btnLogin" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl transition-colors mt-4 flex items-center justify-center shadow-lg shadow-blue-600/30 text-sm">
+                    Masuk Aplikasi
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- CONTAINER APLIKASI UTAMA -->
+    <div id="appView" class="hidden h-screen flex flex-col">
+        <!-- GLOBAL NAVBAR & TABS -->
+        <nav class="bg-blue-600 shadow-md shrink-0">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center h-16 pt-safe">
+                    <div class="flex items-center">
+                        <div class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm border border-white/30 mr-2 text-white">
+                            <i class="fa-solid fa-layer-group text-sm"></i>
+                        </div>
+                        <span class="font-bold text-lg md:text-xl text-white">HRIS VIP</span>
+                    </div>
+                    <div class="flex items-center space-x-2 sm:space-x-4">
+                        <span id="userInfo" class="text-white text-sm opacity-90 hidden md:block"></span>
+
+                        <!-- Pastikan file SOP_Panduan_HRIS_VIP.pdf berada di folder yang sama dengan index.html -->
+                        <a href="SOP_Panduan_HRIS_VIP.pdf" download="SOP_Panduan_HRIS_VIP.pdf" title="Download SOP" class="p-2 sm:px-3 sm:py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-medium rounded-lg transition border border-emerald-400 flex items-center shadow-sm">
+                            <i class="fa-solid fa-download"></i><span class="hidden sm:inline sm:ml-2">SOP</span>
+                        </a>
+
+                        <button type="button" onclick="openKaryawanModal('add')" title="Tambah Karyawan" class="p-2 sm:px-3 sm:py-2 bg-white/20 hover:bg-white/30 text-white text-xs sm:text-sm font-medium rounded-lg transition border border-white/30 flex items-center">
+                            <i class="fa-solid fa-user-plus"></i><span class="hidden sm:inline sm:ml-2">Karyawan</span>
+                        </button>
+
+                        <button type="button" onclick="handleLogout()" title="Keluar" class="p-2 sm:px-3 sm:py-2 bg-red-500/80 hover:bg-red-600 text-white text-xs sm:text-sm font-medium rounded-lg transition flex items-center">
+                            <i class="fa-solid fa-arrow-right-from-bracket"></i><span class="hidden sm:inline sm:ml-2">Keluar</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs Navigasi (Urutan: Penilaian Kinerja, Manajemen Tugas, Hitung Gaji) -->
+            <div class="flex max-w-7xl mx-auto bg-blue-700 mt-1 overflow-x-auto no-scrollbar">
+                <button type="button" onclick="switchTab('penilaian')" id="tab-penilaian" class="flex-1 px-4 py-3 text-white font-bold border-b-4 border-white whitespace-nowrap text-sm transition-all text-center">Penilaian Kinerja</button>
+                <button type="button" onclick="switchTab('tugas')" id="tab-tugas" class="flex-1 px-4 py-3 text-blue-200 font-medium border-b-4 border-transparent hover:text-white whitespace-nowrap text-sm transition-all text-center">Manajemen Tugas</button>
+                <button type="button" onclick="switchTab('gaji')" id="tab-gaji" class="flex-1 px-4 py-3 text-blue-200 font-medium border-b-4 border-transparent hover:text-white whitespace-nowrap text-sm transition-all text-center">Hitung Gaji</button>
+            </div>
+        </nav>
+
+        <!-- AREA KONTEN SCROLLABLE -->
+        <div class="flex-1 overflow-y-auto relative">
+
+            <!-- =============================== -->
+            <!-- HALAMAN 1: PENILAIAN KINERJA    -->
+            <!-- =============================== -->
+            <div id="penilaian-view" class="min-h-full flex flex-col">
+                <div class="max-w-4xl mx-auto w-full flex flex-col h-full relative pb-20">
+
+                    <!-- Filter Karyawan & Rentang Tanggal -->
+                    <div class="px-4 py-4 bg-white border-b border-slate-200 shadow-sm sticky top-0 z-30 space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label for="eval-employee-select" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 ml-1">Karyawan (PIC)</label>
+                                <div class="relative">
+                                    <select id="eval-employee-select" onchange="loadEvaluationLogs()" class="w-full pl-3 pr-9 py-2.5 bg-slate-50 text-slate-800 border border-slate-200 rounded-xl outline-none appearance-none cursor-pointer text-xs font-bold shadow-sm focus:ring-2 focus:ring-blue-500">
+                                        <option value="all">Semua Karyawan</option>
+                                    </select>
+                                    <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
+                                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="eval-date-start" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 ml-1">Dari Tanggal</label>
+                                <div class="relative flex items-center justify-between w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500 transition">
+                                    <span id="eval-date-start-display" class="text-xs font-bold text-slate-800 pointer-events-none">-</span>
+                                    <i class="fa-regular fa-calendar text-slate-400 text-xs pointer-events-none"></i>
+                                    <input type="date" id="eval-date-start" onchange="handleEvalDateChange()" onclick="try { this.showPicker?.(); } catch(e) {}" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="eval-date-end" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 ml-1">Sampai Tanggal</label>
+                                <div class="relative flex items-center justify-between w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500 transition">
+                                    <span id="eval-date-end-display" class="text-xs font-bold text-slate-800 pointer-events-none">-</span>
+                                    <i class="fa-regular fa-calendar text-slate-400 text-xs pointer-events-none"></i>
+                                    <input type="date" id="eval-date-end" onchange="handleEvalDateChange()" onclick="try { this.showPicker?.(); } catch(e) {}" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pintasan Rentang Waktu Cepat -->
+                        <div class="flex items-center justify-between gap-2 pt-1">
+                            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                                <span class="text-[10px] font-bold text-slate-400 uppercase mr-1">Pintasan:</span>
+                                <button type="button" id="eval-preset-today" onclick="setEvalDatePreset('today')" class="eval-preset-btn"></button>
+                                <button type="button" id="eval-preset-week" onclick="setEvalDatePreset('week')" class="eval-preset-btn"></button>
+                                <button type="button" id="eval-preset-month" onclick="setEvalDatePreset('month')" class="eval-preset-btn"></button>
+                            </div>
+                            <button type="button" onclick="loadEvaluationLogs()" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Refresh Data">
+                                <i class="fa-solid fa-rotate-right text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <main class="flex-1 px-4 py-5 safe-pb space-y-5">
+                        <!-- Ringkasan Statistik Kinerja (KPI Monitoring) -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase">Penyelesaian</span>
+                                    <span id="eval-stat-rate" class="text-xs font-extrabold text-blue-600">0%</span>
+                                </div>
+                                <div class="text-lg font-extrabold text-slate-800" id="eval-stat-completed">0 / 0</div>
+                                <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
+                                    <div id="eval-stat-bar" class="bg-blue-600 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                            </div>
+
+                            <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                                <span class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Belum Selesai</span>
+                                <div class="text-lg font-extrabold text-rose-600" id="eval-stat-pending">0</div>
+                                <p class="text-[10px] text-slate-500 mt-1" id="eval-stat-overdue">0 lewat jadwal</p>
+                            </div>
+
+                            <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                                <span class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Perlu Dinilai</span>
+                                <div class="text-lg font-extrabold text-amber-600" id="eval-stat-unrated">0</div>
+                                <p class="text-[10px] text-slate-500 mt-1">Selesai tanpa nilai</p>
+                            </div>
+
+                            <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                                <span class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Distribusi Nilai</span>
+                                <div class="flex flex-wrap gap-1 text-[10px] font-bold">
+                                    <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700" title="Sangat Baik">SB: <b id="eval-count-sb">0</b></span>
+                                    <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700" title="Baik">B: <b id="eval-count-b">0</b></span>
+                                    <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800" title="Perlu Diperbaiki">PD: <b id="eval-count-pd">0</b></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Filter Status Tugas -->
+                        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="eval-status-filters">
+                            <button type="button" onclick="setEvalStatusFilter('all')" id="eval-filter-all" class="eval-filter-btn">Semua (<span id="badge-eval-all">0</span>)</button>
+                            <button type="button" onclick="setEvalStatusFilter('unrated')" id="eval-filter-unrated" class="eval-filter-btn">Perlu Dinilai (<span id="badge-eval-unrated">0</span>)</button>
+                            <button type="button" onclick="setEvalStatusFilter('pending')" id="eval-filter-pending" class="eval-filter-btn">Belum Selesai (<span id="badge-eval-pending">0</span>)</button>
+                            <button type="button" onclick="setEvalStatusFilter('rated')" id="eval-filter-rated" class="eval-filter-btn">Sudah Dinilai (<span id="badge-eval-rated">0</span>)</button>
+                        </div>
+
+                        <!-- State Loading -->
+                        <div id="loading-eval" class="hidden flex flex-col items-center justify-center py-12 text-slate-500">
+                            <div class="loader mb-3 text-blue-500"></div>
+                            <p class="text-xs font-medium">Memuat log tugas harian...</p>
+                        </div>
+
+                        <!-- State Kosong -->
+                        <div id="empty-eval" class="hidden flex flex-col items-center justify-center py-12 text-center bg-white rounded-2xl border border-slate-200 border-dashed">
+                            <div class="w-16 h-16 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center mb-3 text-3xl">
+                                <i class="fa-solid fa-clipboard-check"></i>
+                            </div>
+                            <h4 class="font-bold text-slate-700 text-sm mb-1">Tidak Ada Data Log Tugas</h4>
+                            <p class="text-[11px] text-slate-500 max-w-[240px] leading-relaxed">Tidak ditemukan catatan tugas pada filter karyawan, status, atau rentang tanggal yang dipilih.</p>
+                        </div>
+
+                        <!-- Daftar Log Tugas -->
+                        <div id="eval-logs-container" class="space-y-3"></div>
+                    </main>
+                </div>
+            </div>
+
+            <!-- =============================== -->
+            <!-- HALAMAN 2: MANAJEMEN TUGAS      -->
+            <!-- =============================== -->
+            <div id="tugas-view" class="hidden min-h-full flex flex-col">
+                <div class="max-w-3xl mx-auto w-full flex flex-col h-full relative pb-20">
+
+                    <div class="px-4 pb-4 pt-4 bg-white border-b border-slate-200 shadow-sm sticky top-0 z-30">
+                        <label for="employee-select" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 ml-1">Pilih Karyawan (PIC)</label>
+                        <div class="relative">
+                            <select id="employee-select" class="w-full pl-4 pr-10 py-3.5 bg-slate-50 text-slate-800 border border-slate-200 rounded-xl outline-none appearance-none cursor-pointer text-sm font-bold shadow-sm focus:ring-2 focus:ring-blue-500">
+                                <option value="" disabled selected>Memuat data karyawan...</option>
+                            </select>
+                            <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400">
+                                <i data-lucide="chevron-down" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <main class="flex-1 px-4 py-5 safe-pb">
+                        <div class="flex justify-between items-end mb-4 px-1">
+                            <h3 class="text-sm font-extrabold text-slate-800 tracking-tight">Daftar Tugas Karyawan</h3>
+                            <span id="task-count" class="bg-blue-100 text-blue-700 text-[10px] font-black px-2.5 py-1 rounded-md tracking-wider">0 TUGAS</span>
+                        </div>
+
+                        <div id="loading-tasks" class="hidden flex flex-col items-center justify-center py-12 text-slate-500">
+                            <div class="loader mb-3 text-blue-500"></div>
+                            <p class="text-xs font-medium">Sinkronisasi data...</p>
+                        </div>
+
+                        <div id="empty-tasks" class="hidden flex flex-col items-center justify-center py-12 text-center bg-white rounded-2xl border border-slate-200 border-dashed mt-2">
+                            <div class="w-16 h-16 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center mb-3 text-3xl">
+                                <i class="fa-solid fa-mug-hot"></i>
+                            </div>
+                            <h4 class="font-bold text-slate-700 text-sm mb-1">Belum Ada Tugas</h4>
+                            <p class="text-[11px] text-slate-500 max-w-[200px] leading-relaxed">Karyawan ini belum memiliki daftar tugas. Klik tombol + untuk menambah.</p>
+                        </div>
+
+                        <div id="tasks-container" class="space-y-3"></div>
+
+                        <p id="select-helper" class="text-center text-xs text-slate-400 mt-10 font-medium">
+                            <i class="fa-solid fa-arrow-up mb-2 block text-lg animate-bounce"></i>
+                            Silakan pilih karyawan di atas<br>untuk melihat atau mengatur tugas.
+                        </p>
+                    </main>
+
+                    <button type="button" onclick="openTaskModal()" id="btn-fab-add" disabled aria-label="Tambah tugas baru" class="fixed bottom-6 right-6 w-14 h-14 bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white rounded-full shadow-lg shadow-emerald-500/40 flex items-center justify-center z-30 opacity-0 disabled:opacity-0 disabled:pointer-events-none transform transition-all duration-300 active:scale-90">
+                        <i class="fa-solid fa-plus text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- =============================== -->
+            <!-- HALAMAN 3: HITUNG GAJI (HRIS)   -->
+            <!-- =============================== -->
+            <div id="gaji-view" class="hidden pb-40 md:pb-24 min-h-full">
+                <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
+                        <div class="flex flex-col sm:flex-row items-end gap-4">
+                            <div class="flex-1 w-full sm:w-auto">
+                                <label for="periodeInput" class="block text-sm font-medium text-slate-700 mb-1">Pilih Periode</label>
+                                <input type="month" id="periodeInput" onchange="handlePeriodeChange()" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition">
+                            </div>
+                            <div class="flex-1 w-full sm:w-auto">
+                                <label for="karyawanSelect" class="block text-sm font-medium text-slate-700 mb-1">Pilih Karyawan</label>
+                                <select id="karyawanSelect" onchange="handleKaryawanChange()" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition">
+                                    <option value="all">Semua Karyawan (Memuat...)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-blue-600 rounded-xl shadow-md border border-blue-700 p-6 mb-6 flex flex-col md:flex-row justify-between items-center text-white gap-4">
+                        <div class="text-center md:text-left">
+                            <h3 class="text-base md:text-lg font-medium text-blue-100 uppercase tracking-wider">
+                                Total Gaji <span id="labelPeriodeKeseluruhan" class="font-bold text-white">-</span>
+                            </h3>
+                            <div class="text-3xl md:text-4xl font-bold mt-2" id="summaryTotalGaji">Rp 0</div>
+                        </div>
+                        <div>
+                            <button type="button" onclick="downloadPDF()" class="bg-white/20 hover:bg-white/30 text-white border border-white/30 px-5 py-2.5 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
+                                <i class="fa-solid fa-file-pdf"></i> Download PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden relative min-h-[300px]">
+                        <div id="loadingOverlay" class="hidden absolute inset-0 bg-white/80 z-10 flex flex-col items-center justify-center">
+                            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                            <span class="mt-3 text-slate-600 font-medium text-sm">Memuat Data...</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-100 text-slate-600 text-sm border-b border-slate-200">
+                                        <th class="px-4 py-3 font-semibold w-12 text-center">
+                                            <input type="checkbox" id="checkAll" onchange="toggleCheckAll(this)" class="w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500 cursor-pointer" aria-label="Pilih semua karyawan">
+                                        </th>
+                                        <th class="px-4 py-3 font-semibold w-16">NoID</th>
+                                        <th class="px-4 py-3 font-semibold min-w-[150px]">Nama</th>
+                                        <th class="hidden md:table-cell px-4 py-3 font-semibold w-24 text-center">Hadir</th>
+                                        <th class="hidden md:table-cell px-4 py-3 font-semibold w-24 text-center">Absen</th>
+                                        <th class="hidden md:table-cell px-4 py-3 font-semibold min-w-[110px] text-right">Gaji Pokok</th>
+                                        <th class="hidden md:table-cell px-4 py-3 font-semibold min-w-[110px] text-right">Lembur</th>
+                                        <th class="hidden md:table-cell px-4 py-3 font-semibold min-w-[110px] text-right">Bonus</th>
+                                        <th class="hidden md:table-cell px-4 py-3 font-semibold min-w-[110px] text-right">Pot. Base</th>
+                                        <th class="hidden md:table-cell px-4 py-3 font-semibold min-w-[110px] text-right">Total Pot.</th>
+                                        <th class="hidden md:table-cell px-4 py-3 font-semibold min-w-[130px] text-right text-blue-700">Total Gaji</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableBody" class="divide-y divide-slate-100 text-sm">
+                                    <tr>
+                                        <td colspan="11" class="px-4 py-12 text-center text-slate-500">
+                                            Pilih periode penggajian untuk memuat data.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </main>
+
+                <!-- BOTTOM BAR SIMPAN GAJI -->
+                <div id="bottomBar" class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] p-4 pb-safe-modal transform translate-y-full transition-transform duration-300 z-40">
+                    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+                        <div class="w-full sm:w-auto flex justify-center sm:justify-start items-center gap-2">
+                            <p class="text-xs sm:text-sm text-slate-500">Status Periode:</p>
+                            <p id="savePeriodeLabel" class="text-sm sm:text-base font-bold text-slate-800">-</p>
+                        </div>
+                        <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto mt-2 sm:mt-0">
+                            <button type="button" onclick="saveData()" id="btnSimpan" class="flex-1 sm:flex-none px-2 py-2 sm:px-4 sm:py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs sm:text-sm font-medium rounded-lg transition shadow-sm flex items-center justify-center">
+                                <i class="fa-solid fa-save mr-1 sm:mr-2"></i> Simpan Sementara
+                            </button>
+                            <button type="button" onclick="terbitkanData()" id="btnTerbitkan" class="flex-1 sm:flex-none px-2 py-2 sm:px-5 sm:py-2.5 bg-green-600 hover:bg-green-700 text-white text-xs sm:text-sm font-medium rounded-lg transition shadow-sm flex items-center justify-center">
+                                <i class="fa-solid fa-check-double mr-1 sm:mr-2"></i> Terbitkan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div> <!-- End Scrollable Area -->
+    </div> <!-- End App View -->
+
+
+    <!-- ===================================== -->
+    <!-- MODAL-MODAL SISTEM                    -->
+    <!-- ===================================== -->
+
+    <!-- MODAL TAMBAH / EDIT TUGAS (BOTTOM SHEET) -->
+    <div id="task-modal" class="fixed inset-0 z-[100] hidden flex flex-col justify-end">
+        <div id="task-modal-backdrop" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity opacity-0" onclick="closeTaskModal()"></div>
+        <div id="task-modal-content" class="bg-white w-full max-w-2xl mx-auto rounded-t-3xl shadow-2xl relative z-10 max-h-[90vh] flex flex-col transform translate-y-full transition-transform">
+            <div class="w-full flex justify-center pt-3 pb-1 cursor-pointer" onclick="closeTaskModal()">
+                <div class="w-12 h-1.5 bg-slate-200 rounded-full"></div>
+            </div>
+            <div class="px-5 pb-3 pt-1 border-b border-slate-100 flex justify-between items-center shrink-0">
+                <h3 id="modal-title" class="text-lg font-extrabold text-slate-800">Tambah Tugas</h3>
+                <button type="button" onclick="closeTaskModal()" class="w-8 h-8 bg-slate-100 text-slate-500 rounded-full flex items-center justify-center hover:bg-slate-200 transition-all" aria-label="Tutup modal tugas">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto no-scrollbar flex-1">
+                <form id="task-form" onsubmit="event.preventDefault(); saveTask();" class="space-y-5">
+                    <input type="hidden" id="task-id">
+                    <div>
+                        <label for="task-name" class="block text-xs font-bold text-slate-700 mb-1.5 ml-1">Nama Tugas <span class="text-rose-500">*</span></label>
+                        <textarea id="task-name" rows="2" required placeholder="Contoh: Membersihkan area depan toko" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-medium resize-none"></textarea>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="task-type" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 ml-1">Kategori</label>
+                            <div class="relative">
+                                <select id="task-type" onchange="toggleScheduleOptions()" class="w-full pl-3 pr-8 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none appearance-none text-sm font-bold text-slate-700">
+                                    <option value="rutin">Rutin (Berulang)</option>
+                                    <option value="sekali">Sekali Saja</option>
+                                </select>
+                                <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="schedule-type-container">
+                            <label for="schedule-type" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 ml-1">Frekuensi</label>
+                            <div class="relative">
+                                <select id="schedule-type" onchange="toggleScheduleOptions()" class="w-full pl-3 pr-8 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none appearance-none text-sm font-bold text-slate-700">
+                                    <option value="harian">Tiap Hari</option>
+                                    <option value="mingguan">Mingguan</option>
+                                    <option value="bulanan">Bulanan</option>
+                                </select>
+                                <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="dynamic-schedule-fields" class="p-4 bg-blue-50/50 rounded-2xl border border-blue-100 hidden">
+                        <div id="opt-mingguan" class="hidden">
+                            <label class="block text-[10px] font-bold text-blue-800 uppercase tracking-wider mb-2">Pilih Hari Pengerjaan <span class="text-rose-500">*</span></label>
+                            <div id="day-checkboxes-grid" class="flex flex-wrap gap-2"></div>
+                        </div>
+                        <div id="opt-tanggal" class="hidden">
+                            <label for="schedule-date" class="block text-[10px] font-bold text-blue-800 uppercase tracking-wider mb-2">Tentukan Tanggal <span class="text-rose-500">*</span></label>
+                            <input type="number" id="schedule-date" min="1" max="31" placeholder="Contoh: 25" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm font-bold text-center">
+                            <p id="hint-tanggal" class="text-[10px] text-slate-500 mt-2 text-center leading-tight">Pilih angka 1-31.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-100 mt-4">
+                        <div class="flex-1 pr-3">
+                            <h4 class="text-sm font-bold text-slate-800 mb-0.5">Status Tugas</h4>
+                            <p class="text-[10px] text-slate-500 leading-tight">Jika nonaktif, tidak muncul di aplikasi karyawan.</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="is-active" checked class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                        </label>
+                    </div>
+                    <div class="h-4"></div>
+                </form>
+            </div>
+            <div class="p-4 border-t border-slate-100 bg-white shrink-0 pb-safe-modal">
+                <button type="button" onclick="saveTask()" id="btn-save-task" class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-bold rounded-xl transition-all shadow-lg flex items-center justify-center gap-2">
+                    <i data-lucide="save" class="w-4 h-4"></i> Simpan Tugas
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL UNIFIED TAMBAH / EDIT KARYAWAN -->
+    <div id="modalKaryawan" class="fixed inset-0 bg-slate-900/50 hidden z-[55] flex items-start justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-xl shadow-lg w-full max-w-2xl mt-8 mb-8 relative">
+            <div class="flex justify-between items-center p-6 border-b border-slate-100">
+                <h2 id="modalKaryawanTitle" class="text-xl font-bold text-slate-800">Tambah Data Karyawan</h2>
+                <button type="button" onclick="closeKaryawanModal()" class="text-slate-400 hover:text-slate-600" aria-label="Tutup modal karyawan"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+            <form id="formKaryawan" onsubmit="submitKaryawanForm(event)" class="p-6" autocomplete="off">
+                <input type="hidden" id="karyawanFormMode" value="add">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="col-span-1 md:col-span-2">
+                        <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">Informasi Akun</h3>
+                    </div>
+                    <div>
+                        <label for="empCode" class="block text-sm font-medium text-slate-700 mb-1">Kode Karyawan (Unik) *</label>
+                        <input type="text" id="empCode" name="code" required readonly class="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-100 text-slate-500 cursor-not-allowed outline-none">
+                    </div>
+                    <div>
+                        <label for="empName" class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap *</label>
+                        <input type="text" id="empName" name="name" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="empUsername" class="block text-sm font-medium text-slate-700 mb-1">Username</label>
+                        <input type="text" id="empUsername" name="username" autocomplete="off" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="empPassword" class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                        <div class="relative">
+                            <input type="password" id="empPassword" name="password" autocomplete="new-password" class="w-full pl-3 pr-10 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                            <button type="button" onclick="togglePasswordVisibility('empPassword', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600" aria-label="Tampilkan atau sembunyikan password karyawan">
+                                <i class="fa-regular fa-eye text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="empPosition" class="block text-sm font-medium text-slate-700 mb-1">Jabatan *</label>
+                        <input type="text" id="empPosition" name="position" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Contoh: Staff, HRD">
+                    </div>
+                    <div>
+                        <label for="empStartDate" class="block text-sm font-medium text-slate-700 mb-1">Tanggal Mulai</label>
+                        <input type="date" id="empStartDate" name="start_date" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div class="col-span-1 md:col-span-2 mt-4">
+                        <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">Ketentuan Kerja &amp; Gaji</h3>
+                    </div>
+                    <div>
+                        <label for="empWorkingHours" class="block text-sm font-medium text-slate-700 mb-1">Jam Kerja/Hari</label>
+                        <input type="number" id="empWorkingHours" name="working_hours" value="8" min="1" max="24" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label for="empCheckIn" class="block text-sm font-medium text-slate-700 mb-1">Target Check In</label>
+                            <input type="time" id="empCheckIn" name="check_in_target" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="empCheckOut" class="block text-sm font-medium text-slate-700 mb-1">Target Check Out</label>
+                            <input type="time" id="empCheckOut" name="check_out_target" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="empBaseSalary" class="block text-sm font-medium text-slate-700 mb-1">Gaji Pokok</label>
+                        <input type="text" inputmode="numeric" id="empBaseSalary" name="base_salary" onfocus="setInitialCurrencyVal(event)" oninput="formatInputCurrency(event)" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="empAttendanceBonus" class="block text-sm font-medium text-slate-700 mb-1">Bonus Kehadiran</label>
+                        <input type="text" inputmode="numeric" id="empAttendanceBonus" name="attendance_bonus" onfocus="setInitialCurrencyVal(event)" oninput="formatInputCurrency(event)" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="empDeduction" class="block text-sm font-medium text-slate-700 mb-1">Potongan per Absen</label>
+                        <input type="text" inputmode="numeric" id="empDeduction" name="deduction" onfocus="setInitialCurrencyVal(event)" oninput="formatInputCurrency(event)" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                </div>
+
+                <div id="editAdminConfirmBox" class="hidden mt-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                    <label for="editAdminPassword" class="block text-sm font-bold text-amber-800 mb-1">Konfirmasi Password Anda</label>
+                    <p class="text-xs text-amber-700 mb-3">Masukkan password akun Anda untuk menyetujui perubahan ini.</p>
+                    <input type="text" name="dummy_username" style="display:none;" aria-hidden="true" autocomplete="username">
+                    <input type="password" id="editAdminPassword" autocomplete="new-password" class="w-full px-3 py-2 border border-amber-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" placeholder="Masukkan password Anda">
+                </div>
+
+                <div class="mt-8 flex justify-end gap-3 border-t border-slate-100 pt-4">
+                    <button type="button" onclick="closeKaryawanModal()" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium rounded-lg transition">Batal</button>
+                    <button type="submit" id="btnSubmitKaryawan" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition flex items-center">Simpan Karyawan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL OPSI (EDIT / HAPUS) -->
+    <div id="modalOpsi" class="fixed inset-0 bg-slate-900/50 hidden z-[52] flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-lg w-full max-w-sm p-6 relative text-center">
+            <h2 class="text-xl font-bold text-slate-800 mb-2">Kelola Karyawan</h2>
+            <p class="text-sm text-slate-600 mb-6">Pilih aksi untuk <strong id="opsiNamaKaryawan"></strong> (ID: <span id="opsiIdKaryawan"></span>)</p>
+            <div class="space-y-3">
+                <button type="button" onclick="goToEdit()" class="w-full px-4 py-3 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold rounded-lg transition">Edit Data Karyawan</button>
+                <button type="button" onclick="goToHapus()" class="w-full px-4 py-3 bg-red-50 hover:bg-red-100 text-red-700 font-semibold rounded-lg transition">Hapus Karyawan</button>
+                <button type="button" onclick="closeModalOpsi()" class="w-full px-4 py-2 mt-4 text-slate-500 hover:text-slate-700 font-medium transition">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL HAPUS -->
+    <div id="modalHapus" class="fixed inset-0 bg-slate-900/50 hidden z-[55] flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-lg w-full max-w-md p-6 relative">
+            <h2 class="text-xl font-bold text-slate-800 mb-2">Hapus Karyawan</h2>
+            <p class="text-sm text-slate-600 mb-4">Anda yakin ingin menghapus <strong id="hapusNamaKaryawan"></strong> (ID: <span id="hapusIdKaryawan"></span>)? <br><span class="text-red-500">Karyawan akan dinonaktifkan dari daftar aktif.</span></p>
+            <form id="formHapusKaryawan" onsubmit="submitHapusKaryawan(event)" class="space-y-4">
+                <input type="hidden" id="hapusNoidInput">
+                <div>
+                    <label for="hapusPasswordInput" class="block text-sm font-medium text-slate-700 mb-1">Konfirmasi Password Anda</label>
+                    <input type="password" id="hapusPasswordInput" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 outline-none" placeholder="Masukkan password Anda">
+                </div>
+                <div class="flex justify-end gap-3 mt-6 pt-4 border-t border-slate-100">
+                    <button type="button" onclick="closeModalHapus()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium rounded-lg transition">Batal</button>
+                    <button type="submit" id="btnSubmitHapus" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg transition flex items-center">Hapus Karyawan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modul JavaScript (Urutan Dependency Diperhatikan) -->
+    <script src="js/config.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/employees.js"></script>
+    <script src="js/evaluation.js"></script>
+    <script src="js/tasks.js"></script>
+    <script src="js/payroll.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
