@@ -78,11 +78,6 @@
                     <div class="flex items-center space-x-2 sm:space-x-4">
                         <span id="userInfo" class="text-white text-sm opacity-90 hidden md:block"></span>
 
-                        <!-- Pastikan file SOP_Panduan_HRIS_VIP.pdf berada di folder yang sama dengan index.html -->
-                        <a href="SOP_Panduan_HRIS_VIP.pdf" download="SOP_Panduan_HRIS_VIP.pdf" title="Download SOP" class="p-2 sm:px-3 sm:py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-medium rounded-lg transition border border-emerald-400 flex items-center shadow-sm">
-                            <i class="fa-solid fa-download"></i><span class="hidden sm:inline sm:ml-2">SOP</span>
-                        </a>
-
                         <button type="button" onclick="openKaryawanModal('add')" title="Tambah Karyawan" class="p-2 sm:px-3 sm:py-2 bg-white/20 hover:bg-white/30 text-white text-xs sm:text-sm font-medium rounded-lg transition border border-white/30 flex items-center">
                             <i class="fa-solid fa-user-plus"></i><span class="hidden sm:inline sm:ml-2">Karyawan</span>
                         </button>
@@ -298,7 +293,7 @@
                             <h3 class="text-base md:text-lg font-medium text-blue-100 uppercase tracking-wider">
                                 Total Gaji <span id="labelPeriodeKeseluruhan" class="font-bold text-white">-</span>
                             </h3>
-                            <div class="text-3xl md:text-4xl font-bold mt-2" id="summaryTotalGaji">Rp 0</div>
+                            <div class="text-3xl md:text-4xl font-bold mt-2 tabular-nums whitespace-nowrap" id="summaryTotalGaji">Rp 0</div>
                         </div>
                         <div>
                             <button type="button" onclick="downloadPDF()" class="bg-white/20 hover:bg-white/30 text-white border border-white/30 px-5 py-2.5 rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2">
@@ -316,19 +311,19 @@
                             <table class="w-full text-left border-collapse">
                                 <thead>
                                     <tr class="bg-slate-100 text-slate-600 text-sm border-b border-slate-200">
-                                        <th class="px-4 py-3 font-semibold w-12 text-center">
+                                        <th class="px-3 py-3 font-semibold w-10 text-center">
                                             <input type="checkbox" id="checkAll" onchange="toggleCheckAll(this)" class="w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500 cursor-pointer" aria-label="Pilih semua karyawan">
                                         </th>
-                                        <th class="px-4 py-3 font-semibold w-16">NoID</th>
-                                        <th class="px-4 py-3 font-semibold min-w-[150px]">Nama</th>
-                                        <th class="hidden md:table-cell px-4 py-3 font-semibold w-24 text-center">Hadir</th>
-                                        <th class="hidden md:table-cell px-4 py-3 font-semibold w-24 text-center">Absen</th>
-                                        <th class="hidden md:table-cell px-4 py-3 font-semibold min-w-[110px] text-right">Gaji Pokok</th>
-                                        <th class="hidden md:table-cell px-4 py-3 font-semibold min-w-[110px] text-right">Lembur</th>
-                                        <th class="hidden md:table-cell px-4 py-3 font-semibold min-w-[110px] text-right">Bonus</th>
-                                        <th class="hidden md:table-cell px-4 py-3 font-semibold min-w-[110px] text-right">Pot. Base</th>
-                                        <th class="hidden md:table-cell px-4 py-3 font-semibold min-w-[110px] text-right">Total Pot.</th>
-                                        <th class="hidden md:table-cell px-4 py-3 font-semibold min-w-[130px] text-right text-blue-700">Total Gaji</th>
+                                        <th class="px-3 py-3 font-semibold w-16 whitespace-nowrap">NoID</th>
+                                        <th class="px-3 py-3 font-semibold min-w-[175px] whitespace-nowrap">Nama</th>
+                                        <th class="hidden md:table-cell px-2 py-3 font-semibold w-[72px] text-center whitespace-nowrap">Hadir</th>
+                                        <th class="hidden md:table-cell px-2 py-3 font-semibold w-[72px] text-center whitespace-nowrap">Absen</th>
+                                        <th class="hidden md:table-cell px-3 py-3 font-semibold min-w-[124px] text-right whitespace-nowrap">Gaji Pokok</th>
+                                        <th class="hidden md:table-cell px-4 py-3 font-semibold min-w-[112px] text-right whitespace-nowrap">Lembur</th>
+                                        <th class="hidden md:table-cell px-4 py-3 font-semibold min-w-[112px] text-right whitespace-nowrap">Bonus</th>
+                                        <th class="hidden md:table-cell px-3 py-3 font-semibold min-w-[110px] text-right whitespace-nowrap">Pot. Base</th>
+                                        <th class="hidden md:table-cell px-3 py-3 font-semibold min-w-[110px] text-right whitespace-nowrap">Total Pot.</th>
+                                        <th class="hidden md:table-cell px-4 py-3 font-semibold min-w-[132px] text-right whitespace-nowrap text-blue-700">Total Gaji</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tableBody" class="divide-y divide-slate-100 text-sm">
