@@ -344,9 +344,13 @@
                 <!-- BOTTOM BAR SIMPAN GAJI -->
                 <div id="bottomBar" class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] p-4 pb-safe-modal transform translate-y-full transition-transform duration-300 z-40">
                     <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-4">
-                        <div class="w-full sm:w-auto flex justify-center sm:justify-start items-center gap-2">
+                        <div class="w-full sm:w-auto flex flex-wrap justify-center sm:justify-start items-center gap-2">
                             <p class="text-xs sm:text-sm text-slate-500">Status Periode:</p>
                             <p id="savePeriodeLabel" class="text-sm sm:text-base font-bold text-slate-800">-</p>
+                            <button type="button" id="payrollRealtimeBadge" onclick="refreshPayrollFromBadge()" title="Status pembaruan otomatis (klik untuk muat ulang)" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-200 transition">
+                                <span id="payrollRealtimeDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                <span id="payrollRealtimeText">Live</span>
+                            </button>
                         </div>
                         <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto mt-2 sm:mt-0">
                             <button type="button" onclick="saveData()" id="btnSimpan" class="flex-1 sm:flex-none px-2 py-2 sm:px-4 sm:py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs sm:text-sm font-medium rounded-lg transition shadow-sm flex items-center justify-center">

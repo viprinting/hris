@@ -10,14 +10,213 @@ async function initAppHRIS() {
 
     document.getElementById('loadingOverlay').classList.remove('hidden');
     await handlePeriodeChange();
+    setupPayrollRealtime();
 }
 
-async function handlePeriodeChange() {
+function updatePayrollRealtimeBadge() {
+    const badge = document.getElementById('payrollRealtimeBadge');
+    const dot = document.getElementById('payrollRealtimeDot');
+    const text = document.getElementById('payrollRealtimeText');
+    if (!badge || !dot || !text) return;
+
+    if (appState.payrollPendingRefresh && appState.payrollDirty) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-300 hover:bg-amber-200 transition';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse';
+        text.textContent = 'Update baru';
+        return;
+    }
+
+    const st = appState.payrollRealtimeStatus;
+    if (st === 'SUBSCRIBED') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse';
+        text.textContent = 'Live';
+    } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-300 hover:bg-slate-200 transition';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+        text.textContent = 'Offline';
+    } else if (st === 'idle') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-400 border border-slate-200 transition';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-300';
+        text.textContent = 'Nonaktif';
+    } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-200 transition';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+        text.textContent = 'Menyambung...';
+    }
+}
+
+function cleanupPayrollRealtime() {
+    if (appState.payrollRealtimeTimer) {
+        clearTimeout(appState.payrollRealtimeTimer);
+        appState.payrollRealtimeTimer = null;
+    }
+    if (appState.payrollNotifyTimer) {
+        clearTimeout(appState.payrollNotifyTimer);
+        appState.payrollNotifyTimer = null;
+    }
+    if (appState.payrollRealtimeSubscription && supabaseClient) {
+        supabaseClient.removeChannel(appState.payrollRealtimeSubscription);
+        appState.payrollRealtimeSubscription = null;
+    }
+    appState.payrollRealtimeStatus = 'idle';
+    updatePayrollRealtimeBadge();
+}
+
+function queuePayrollNotification(message) {
+    if (!message) return;
+    if (!appState.payrollPendingPeriods.includes(message)) {
+        appState.payrollPendingPeriods.push(message);
+    }
+    clearTimeout(appState.payrollNotifyTimer);
+    appState.payrollNotifyTimer = setTimeout(() => {
+        const messages = appState.payrollPendingPeriods.splice(0);
+        if (messages.length === 1) {
+            showToast('Info', messages[0], 'info');
+        } else if (messages.length > 1) {
+            showToast('Info', messages.join(' • '), 'info');
+        }
+    }, 500);
+}
+
+function handlePayrollRealtimeEvent(tableName, payload) {
+    if (!appState.currentUser) return;
+    // Abaikan pantulan realtime dari aksi Simpan/Terbitkan milik tab ini sendiri
+    if (appState.isSavingPayroll || (Date.now() - appState.lastPayrollLocalWriteAt < 2000)) {
+        return;
+    }
+
+    const eventType = payload?.eventType || '';
+    const changedPeriode = payload?.new?.periode || payload?.old?.periode || null;
+    const isGajiActive = !document.getElementById('gaji-view')?.classList.contains('hidden');
+    const sourceLabel = tableName === 'gaji' ? 'Gaji terbit' : 'Draft gaji';
+
+    // Perubahan di periode lain (mis. layar 2026-11 tapi draft 2026-12 masuk)
+    if (changedPeriode && appState.currentPeriode && changedPeriode !== appState.currentPeriode) {
+        if (eventType === 'INSERT' || eventType === 'UPDATE') {
+            queuePayrollNotification(`${sourceLabel} ${formatPeriodeLabel(changedPeriode)} masuk otomatis.`);
+        }
+        return;
+    }
+
+    // Jika sedang di tab lain, tandai agar langsung silent-refresh saat tab Hitung Gaji dibuka
+    if (!isGajiActive) {
+        appState.payrollPendingRefresh = true;
+        if (eventType === 'INSERT' || eventType === 'UPDATE') {
+            const pLabel = formatPeriodeLabel(changedPeriode || appState.currentPeriode);
+            queuePayrollNotification(`${sourceLabel} ${pLabel} diperbarui.`);
+        }
+        updatePayrollRealtimeBadge();
+        return;
+    }
+
+    // Jika admin sedang mengedit angka yang belum disimpan, jangan timpa inputnya
+    if (appState.payrollDirty) {
+        const wasPending = appState.payrollPendingRefresh;
+        appState.payrollPendingRefresh = true;
+        updatePayrollRealtimeBadge();
+        if (!wasPending) {
+            queuePayrollNotification('Ada pembaruan data gaji baru. Simpan dulu atau klik badge "Update baru".');
+        }
+        return;
+    }
+
+    clearTimeout(appState.payrollRealtimeTimer);
+    appState.payrollRealtimeTimer = setTimeout(() => {
+        if (!appState.currentUser || appState.payrollDirty) return;
+        handlePeriodeChange(true);
+        if (eventType === 'INSERT' || eventType === 'UPDATE') {
+            const pLabel = formatPeriodeLabel(changedPeriode || appState.currentPeriode);
+            queuePayrollNotification(`${sourceLabel} ${pLabel} diperbarui otomatis.`);
+        }
+    }, 350);
+}
+
+function setupPayrollRealtime() {
+    cleanupPayrollRealtime();
+    if (!supabaseClient || !appState.currentUser) return;
+
+    appState.payrollRealtimeStatus = 'SUBSCRIBING';
+    updatePayrollRealtimeBadge();
+
+    appState.payrollRealtimeSubscription = supabaseClient
+        .channel('payroll-realtime')
+        .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'gaji_edit' },
+            (payload) => handlePayrollRealtimeEvent('gaji_edit', payload)
+        )
+        .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'gaji' },
+            (payload) => handlePayrollRealtimeEvent('gaji', payload)
+        )
+        .subscribe((status) => {
+            appState.payrollRealtimeStatus = status;
+            updatePayrollRealtimeBadge();
+        });
+
+    if (!appState.payrollVisibilityBound) {
+        appState.payrollVisibilityBound = true;
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState !== 'visible' || !appState.currentUser) return;
+            const isGajiActive = !document.getElementById('gaji-view')?.classList.contains('hidden');
+            if (!isGajiActive) return;
+
+            if (appState.payrollRealtimeStatus === 'CHANNEL_ERROR' || appState.payrollRealtimeStatus === 'TIMED_OUT' || appState.payrollRealtimeStatus === 'CLOSED') {
+                setupPayrollRealtime();
+            }
+            if (!appState.payrollDirty) {
+                handlePeriodeChange(true);
+            }
+        });
+    }
+}
+
+function handlePayrollTabActivated() {
+    if (!appState.currentUser) return;
+    if (!appState.payrollRealtimeSubscription) {
+        setupPayrollRealtime();
+    }
+    if (!appState.payrollDirty && (appState.payrollPendingRefresh || appState.currentPeriode)) {
+        handlePeriodeChange(true);
+    }
+    updatePayrollRealtimeBadge();
+}
+
+function refreshPayrollFromBadge() {
+    if (!appState.currentUser) return;
+    if (appState.payrollDirty) {
+        const ok = confirm('Ada perubahan gaji yang belum disimpan. Muat ulang data terbaru dan buang perubahan lokal?');
+        if (!ok) return;
+    }
+    if (appState.payrollRealtimeStatus === 'CHANNEL_ERROR' || appState.payrollRealtimeStatus === 'TIMED_OUT' || appState.payrollRealtimeStatus === 'CLOSED') {
+        setupPayrollRealtime();
+    }
+    handlePeriodeChange(true);
+}
+
+async function handlePeriodeChange(isSilentRefresh = false) {
     const periode = document.getElementById('periodeInput').value;
     if (!periode) return;
 
+    const reqId = ++appState.payrollRequestSeq;
+    const prevCheckedNoids = isSilentRefresh
+        ? Array.from(document.querySelectorAll('.row-checkbox:checked')).map(cb => String(cb.value))
+        : [];
+    const activeEl = isSilentRefresh ? document.activeElement : null;
+    const activeFocus = (activeEl && activeEl.classList?.contains('table-input'))
+        ? {
+            id: activeEl.getAttribute('data-id'),
+            field: activeEl.getAttribute('data-field'),
+            isMobileDetail: Boolean(activeEl.closest('.detail-row'))
+        }
+        : null;
+
     appState.currentPeriode = periode;
-    document.getElementById('loadingOverlay').classList.remove('hidden');
+    if (!isSilentRefresh) {
+        document.getElementById('loadingOverlay').classList.remove('hidden');
+    }
 
     try {
         const [resGaji, resDraft] = await Promise.all([
@@ -25,20 +224,53 @@ async function handlePeriodeChange() {
             supabaseClient.from('gaji_edit').select('*').eq('periode', periode)
         ]);
 
+        if (reqId !== appState.payrollRequestSeq) return; // Abaikan hasil request lama
         if (resGaji.error) throw resGaji.error;
         if (resDraft.error) throw resDraft.error;
 
         appState.cachedPayroll = resGaji.data || [];
         appState.cachedDraft = resDraft.data || [];
+        appState.payrollDirty = false;
+        appState.payrollPendingRefresh = false;
 
         const checkAllEl = document.getElementById('checkAll');
-        if (checkAllEl) checkAllEl.checked = false;
+        if (!isSilentRefresh && checkAllEl) checkAllEl.checked = false;
 
         processAndRenderData();
+
+        if (isSilentRefresh) {
+            if (prevCheckedNoids.length > 0) {
+                document.querySelectorAll('.row-checkbox:not(:disabled)').forEach(cb => {
+                    cb.checked = prevCheckedNoids.includes(String(cb.value));
+                });
+            }
+            syncCheckAllState();
+
+            if (appState.expandedNoid) {
+                document.getElementById(`detail-${appState.expandedNoid}`)?.classList.remove('hidden');
+                document.getElementById(`chevron-${appState.expandedNoid}`)?.classList.add('rotate-180');
+            }
+
+            if (activeFocus && activeFocus.id && activeFocus.field) {
+                const scope = activeFocus.isMobileDetail
+                    ? document.getElementById(`detail-${activeFocus.id}`)
+                    : document.getElementById('tableBody');
+                const selector = `input[data-id="${CSS.escape(activeFocus.id)}"][data-field="${CSS.escape(activeFocus.field)}"]`;
+                const nextEl = scope?.querySelector(selector) || document.querySelector(selector);
+                if (nextEl && !nextEl.disabled) nextEl.focus();
+            }
+        }
+        updatePayrollRealtimeBadge();
     } catch (err) {
-        showToast('Error', err.message || 'Gagal memuat data penggajian.', 'error');
+        if (!isSilentRefresh) {
+            showToast('Error', err.message || 'Gagal memuat data penggajian.', 'error');
+        } else {
+            console.warn('Gagal auto-refresh gaji:', err);
+        }
     } finally {
-        document.getElementById('loadingOverlay').classList.add('hidden');
+        if (!isSilentRefresh && reqId === appState.payrollRequestSeq) {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+        }
     }
 }
 
@@ -305,6 +537,7 @@ function handleInputChange(e) {
     }
 
     row[field] = numericVal;
+    appState.payrollDirty = true;
 
     // Sinkronisasi input desktop dan accordion mobile
     document.querySelectorAll(`input[data-id="${CSS.escape(noid)}"][data-field="${field}"]`).forEach(el => {
@@ -361,6 +594,8 @@ async function saveData() {
     }
 
     await withLoading('btnSimpan', 'Menyimpan...', async () => {
+        appState.isSavingPayroll = true;
+        try {
         // Update draft yang sudah ada berdasarkan ID & insert yang baru (lebih aman daripada delete-lalu-insert)
         const existingRows = dataToSave.filter(row => row.isDraft && row.id !== null && row.id !== undefined);
         const newPayloads = dataToSave
@@ -382,12 +617,17 @@ async function saveData() {
         }
 
         if (newPayloads.length > 0) {
-            const { error: insErr } = await supabaseClient.from('gaji_edit').insert(newPayloads);
+            const { error: insErr } = await supabaseClient.from('gaji_edit').upsert(newPayloads, { onConflict: 'noid,periode' });
             if (insErr) throw insErr;
         }
 
+        appState.lastPayrollLocalWriteAt = Date.now();
         showToast(`Berhasil menyimpan ${dataToSave.length} data ke Draft Sementara!`, 'success');
         await handlePeriodeChange();
+        } finally {
+            appState.lastPayrollLocalWriteAt = Date.now();
+            appState.isSavingPayroll = false;
+        }
     });
 }
 
@@ -414,6 +654,8 @@ async function terbitkanData() {
     if (!confirm(confirmMsg)) return;
 
     await withLoading('btnTerbitkan', 'Proses...', async () => {
+        appState.isSavingPayroll = true;
+        try {
         const dataToPublish = eligibleRows.map(row => ({
             noid: row.noid,
             nama: row.nama,
@@ -446,7 +688,12 @@ async function terbitkanData() {
             showToast(`Berhasil menerbitkan ${dataToPublish.length} data gaji!${extraInfo}`, 'success');
         }
 
+        appState.lastPayrollLocalWriteAt = Date.now();
         await handlePeriodeChange();
+        } finally {
+            appState.lastPayrollLocalWriteAt = Date.now();
+            appState.isSavingPayroll = false;
+        }
     });
 }
 

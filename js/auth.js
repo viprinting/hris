@@ -20,6 +20,11 @@ function switchTab(tab) {
     if (tab === 'penilaian' && appState.currentUser) {
         loadEvaluationLogs();
     }
+    if (tab === 'gaji' && appState.currentUser) {
+        if (typeof handlePayrollTabActivated === 'function') {
+            handlePayrollTabActivated();
+        }
+    }
     refreshIcons();
 }
 
@@ -209,6 +214,9 @@ function resetViewsAfterLogout() {
 
 function handleLogout() {
     cleanupEvalRealtime();
+    if (typeof cleanupPayrollRealtime === 'function') {
+        cleanupPayrollRealtime();
+    }
     resetAppState();
     resetViewsAfterLogout();
 

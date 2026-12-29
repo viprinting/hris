@@ -116,6 +116,16 @@ function createInitialState() {
         currentPeriode: '',
         expandedNoid: null,
         selectedEmployeeInfo: { noid: null, nama: null },
+        payrollRealtimeSubscription: null,
+        payrollRealtimeTimer: null,
+        payrollNotifyTimer: null,
+        payrollRequestSeq: 0,
+        payrollDirty: false,
+        payrollPendingRefresh: false,
+        payrollPendingPeriods: [],
+        payrollRealtimeStatus: 'idle',
+        isSavingPayroll: false,
+        lastPayrollLocalWriteAt: 0,
 
         // Manajemen Tugas
         currentTasks: [],
@@ -131,7 +141,8 @@ function createInitialState() {
         evalRequestSeq: 0,
 
         // Penjaga agar event listener tidak ganda saat logout-login ulang
-        eventsBound: false
+        eventsBound: false,
+        payrollVisibilityBound: false
     };
 }
 
@@ -139,5 +150,9 @@ const appState = createInitialState();
 
 function resetAppState() {
     const keepEventsBound = appState.eventsBound;
-    Object.assign(appState, createInitialState(), { eventsBound: keepEventsBound });
+    const keepPayrollVisibilityBound = appState.payrollVisibilityBound;
+    Object.assign(appState, createInitialState(), {
+        eventsBound: keepEventsBound,
+        payrollVisibilityBound: keepPayrollVisibilityBound
+    });
 }
