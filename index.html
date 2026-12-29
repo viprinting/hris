@@ -32,7 +32,10 @@
                 <i class="fa-solid fa-user-shield"></i>
             </div>
             <h2 class="text-2xl font-extrabold text-slate-800 text-center mb-1 tracking-tight">Login Portal</h2>
-            <p class="text-xs text-slate-500 text-center mb-8 font-medium">Khusus HRD, Owner &amp; Bendahara</p>
+            <p class="text-xs text-slate-500 text-center mb-2 font-medium">Khusus HRD, Owner &amp; Bendahara</p>
+            <div class="text-center mb-6">
+                <span id="loginBrandBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 tracking-wide">HRIS VIP</span>
+            </div>
 
             <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
                 <div>
@@ -73,7 +76,7 @@
                         <div class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm border border-white/30 mr-2 text-white">
                             <i class="fa-solid fa-layer-group text-sm"></i>
                         </div>
-                        <span class="font-bold text-lg md:text-xl text-white">HRIS VIP</span>
+                        <span id="brandName" class="font-bold text-lg md:text-xl text-white">HRIS VIP</span>
                     </div>
                     <div class="flex items-center space-x-2 sm:space-x-4">
                         <span id="userInfo" class="text-white text-sm opacity-90 hidden md:block"></span>

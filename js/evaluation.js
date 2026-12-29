@@ -96,7 +96,7 @@ function setupEvalRealtime() {
     if (!supabaseClient) return;
 
     appState.evalRealtimeSubscription = supabaseClient
-        .channel('eval-logs-realtime')
+        .channel(`eval-logs-realtime-${ACTIVE_PROJECT.id}`)
         .on(
             'postgres_changes',
             { event: '*', schema: 'public', table: 'daily_task_logs' },

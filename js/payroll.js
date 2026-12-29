@@ -467,7 +467,7 @@ function downloadPDF() {
     doc.setFontSize(16);
     doc.setFont(undefined, 'bold');
     doc.setTextColor(15, 23, 42);
-    doc.text('Laporan Rincian Gaji Karyawan VIP', pageWidth / 2, startY, { align: 'center' });
+    doc.text(ACTIVE_PROJECT.pdfTitle, pageWidth / 2, startY, { align: 'center' });
 
     startY += 20;
     doc.setFontSize(11);
@@ -535,6 +535,6 @@ function downloadPDF() {
         startY += 20;
     });
 
-    doc.save(`Rincian_Gaji_VIP_${appState.currentPeriode}.pdf`);
+    doc.save(`${ACTIVE_PROJECT.pdfFilePrefix}_${appState.currentPeriode}.pdf`);
     showToast('Rincian PDF berhasil diunduh!', 'success');
 }

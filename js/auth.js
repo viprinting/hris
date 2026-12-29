@@ -72,7 +72,10 @@ function clearSessionAndShowLogin() {
 
 async function checkSession() {
     if (!supabaseClient) {
-        showToast('Error', 'Koneksi database gagal dimuat. Periksa koneksi internet Anda.', 'error');
+        const errMsg = !IS_SUPABASE_CONFIGURED
+            ? `Konfigurasi Supabase untuk ${ACTIVE_PROJECT.brandName} belum diisi di js/config.js.`
+            : 'Koneksi database gagal dimuat. Periksa koneksi internet Anda.';
+        showToast('Error', errMsg, 'error');
         clearSessionAndShowLogin();
         return;
     }
@@ -125,7 +128,10 @@ async function checkSession() {
 async function handleLogin(e) {
     e.preventDefault();
     if (!supabaseClient) {
-        return showToast('Error', 'Library Supabase belum tersedia.', 'error');
+        const errMsg = !IS_SUPABASE_CONFIGURED
+            ? `Konfigurasi Supabase untuk ${ACTIVE_PROJECT.brandName} belum diisi di js/config.js.`
+            : 'Library Supabase belum tersedia.';
+        return showToast('Error', errMsg, 'error');
     }
 
     const userIn = document.getElementById('loginUsername').value.trim();
