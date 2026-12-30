@@ -329,7 +329,7 @@ function resetViewsAfterLogout() {
     // Reset Gaji
     const tableBody = document.getElementById('tableBody');
     if (tableBody) {
-        tableBody.innerHTML = '<tr><td colspan="3" class="px-4 py-12 text-center text-slate-500">Pilih periode penggajian untuk memuat data.</td></tr>';
+        tableBody.innerHTML = '<tr><td colspan="4" class="px-4 py-12 text-center text-slate-500">Pilih periode penggajian untuk memuat data.</td></tr>';
     }
     const summaryEl = document.getElementById('summaryTotalGaji');
     if (summaryEl) summaryEl.textContent = 'Rp 0';
