@@ -140,6 +140,14 @@ function createInitialState() {
         evalTaskTypeMap: {},
         evalRequestSeq: 0,
 
+        // Hari Libur (public.holidays)
+        holidays: [],
+        holidaysLoaded: false,
+        holidaysLoading: false,
+        pendingDeleteHolidayId: null,
+        holidayRealtimeSubscription: null,
+        holidayRealtimeTimer: null,
+
         // Penjaga agar event listener tidak ganda saat logout-login ulang
         eventsBound: false,
         payrollVisibilityBound: false

@@ -63,6 +63,9 @@ async function onAuthenticated(user, welcomeTitle, welcomeMsg) {
     showToast(welcomeTitle, welcomeMsg, 'success');
 
     await loadAllEmployees();
+    if (typeof initAppHolidays === 'function') {
+        await initAppHolidays();
+    }
     initAppPenilaian();
     initAppTugas();
     await initAppHRIS();
@@ -210,10 +213,17 @@ function resetViewsAfterLogout() {
     closeKaryawanModal();
     closeModalOpsi();
     closeModalHapus();
+    if (typeof closeHolidaysModal === 'function') closeHolidaysModal();
+    if (typeof closeDeleteHolidayModal === 'function') closeDeleteHolidayModal();
+    const holInfoEl = document.getElementById('payrollHolidayInfo');
+    if (holInfoEl) { holInfoEl.classList.add('hidden'); holInfoEl.innerHTML = ''; }
 }
 
 function handleLogout() {
     cleanupEvalRealtime();
+    if (typeof cleanupHolidayRealtime === 'function') {
+        cleanupHolidayRealtime();
+    }
     if (typeof cleanupPayrollRealtime === 'function') {
         cleanupPayrollRealtime();
     }

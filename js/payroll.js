@@ -296,6 +296,9 @@ function processAndRenderData() {
     if (labelKeseluruhan) labelKeseluruhan.textContent = periodeText;
     const saveLabel = document.getElementById('savePeriodeLabel');
     if (saveLabel) saveLabel.textContent = periodeText;
+    if (typeof renderPayrollHolidayInfo === 'function') {
+        renderPayrollHolidayInfo();
+    }
 
     if (appState.allEmployees.length === 0) {
         appState.currentData = {};

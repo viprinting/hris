@@ -172,8 +172,10 @@ function updateEvalSummary(logs) {
     const completedLogs = logs.filter(l => l.is_completed);
     const pendingLogs = logs.filter(l => !l.is_completed);
 
-    const missedDailyCount = pendingLogs.filter(l => isHarianTaskLog(l) && l.task_date && l.task_date < todayStr).length;
-    const overdueCount = pendingLogs.filter(l => !isHarianTaskLog(l) && l.task_date && l.task_date < todayStr).length;
+    const isHolidayLog = (l) => typeof isHolidayDate === 'function' && isHolidayDate(l.task_date);
+    const missedDailyCount = pendingLogs.filter(l => isHarianTaskLog(l) && l.task_date && l.task_date < todayStr && !isHolidayLog(l)).length;
+    const overdueCount = pendingLogs.filter(l => !isHarianTaskLog(l) && l.task_date && l.task_date < todayStr && !isHolidayLog(l)).length;
+    const holidayPendingCount = pendingLogs.filter(isHolidayLog).length;
 
     const hasEval = (l) => l.evaluation && String(l.evaluation).trim() !== '';
     const unratedLogs = completedLogs.filter(l => !hasEval(l));
@@ -189,11 +191,13 @@ function updateEvalSummary(logs) {
     document.getElementById('eval-stat-pending').innerText = pendingLogs.length;
     let overdueText = '0 lewat jadwal';
     if (missedDailyCount > 0 && overdueCount > 0) {
-        overdueText = `${missedDailyCount} terlewat • ${overdueCount} tunggakan`;
+        overdueText = `${missedDailyCount} terlewat \u2022 ${overdueCount} tunggakan`;
     } else if (missedDailyCount > 0) {
         overdueText = `${missedDailyCount} tidak dilaksanakan`;
     } else if (overdueCount > 0) {
         overdueText = `${overdueCount} tunggakan lewat tgl`;
+    } else if (holidayPendingCount > 0) {
+        overdueText = `${holidayPendingCount} di hari libur`;
     }
     document.getElementById('eval-stat-overdue').innerText = overdueText;
 
@@ -263,8 +267,13 @@ function renderEvaluationLogs() {
         const empName = emp ? emp.nama : `Karyawan #${log.pic_id}`;
         const isCompleted = Boolean(log.is_completed);
         const isHarian = isHarianTaskLog(log);
-        const isExpiredHarian = !isCompleted && isHarian && log.task_date && log.task_date < todayStr;
-        const isOverdue = !isCompleted && !isHarian && log.task_date && log.task_date < todayStr;
+        const isHoliday = typeof isHolidayDate === 'function' && isHolidayDate(log.task_date);
+        const holidayDesc = isHoliday && typeof getHolidayDescription === 'function' ? getHolidayDescription(log.task_date) : '';
+        const holidayTag = isHoliday
+            ? ` <span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-100 text-sky-700 border border-sky-200" title="${escapeAttr(holidayDesc)}">Libur</span>`
+            : '';
+        const isExpiredHarian = !isCompleted && isHarian && !isHoliday && log.task_date && log.task_date < todayStr;
+        const isOverdue = !isCompleted && !isHarian && !isHoliday && log.task_date && log.task_date < todayStr;
         const currentEval = String(log.evaluation || '').trim().toLowerCase();
 
         let cardBorder = 'bg-white border-slate-200';
@@ -276,6 +285,9 @@ function renderEvaluationLogs() {
                 : 'bg-amber-50/30 border-amber-200 border-l-4 border-l-amber-400';
             const timePart = log.completed_at ? ` • ${escapeHtml(formatEvalTimestamp(log.completed_at))}` : '';
             statusRibbon = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-check-double"></i> Selesai${timePart}</span>`;
+        } else if (!isCompleted && isHoliday) {
+            cardBorder = 'bg-sky-50/40 border-sky-200 border-l-4 border-l-sky-400';
+            statusRibbon = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-100 text-sky-700 border border-sky-200"><i class="fa-solid fa-calendar-day"></i> Hari Libur</span>';
         } else if (isExpiredHarian) {
             cardBorder = 'bg-rose-50/40 border-rose-200 border-l-4 border-l-rose-600';
             statusRibbon = '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200"><i class="fa-solid fa-circle-xmark"></i> Tidak Dilaksanakan</span>';
@@ -327,7 +339,7 @@ function renderEvaluationLogs() {
                             <i class="fa-solid fa-user text-[10px]"></i> ${escapeHtml(empName)}
                         </span>
                         <span class="text-[11px] font-semibold text-slate-500">
-                            <i class="fa-regular fa-calendar mr-1"></i>${escapeHtml(formatEvalDate(log.task_date))}
+                            <i class="fa-regular fa-calendar mr-1"></i>${escapeHtml(formatEvalDate(log.task_date))}${holidayTag}
                         </span>
                     </div>
                     ${statusRibbon}

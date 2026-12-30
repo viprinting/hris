@@ -85,6 +85,10 @@
                             <i class="fa-solid fa-user-plus"></i><span class="hidden sm:inline sm:ml-2">Karyawan</span>
                         </button>
 
+                        <button type="button" onclick="openHolidaysModal()" title="Kelola Hari Libur" class="p-2 sm:px-3 sm:py-2 bg-white/20 hover:bg-white/30 text-white text-xs sm:text-sm font-medium rounded-lg transition border border-white/30 flex items-center">
+                            <i class="fa-solid fa-calendar-days"></i><span class="hidden sm:inline sm:ml-2">Hari Libur</span>
+                        </button>
+
                         <button type="button" onclick="handleLogout()" title="Keluar" class="p-2 sm:px-3 sm:py-2 bg-red-500/80 hover:bg-red-600 text-white text-xs sm:text-sm font-medium rounded-lg transition flex items-center">
                             <i class="fa-solid fa-arrow-right-from-bracket"></i><span class="hidden sm:inline sm:ml-2">Keluar</span>
                         </button>
@@ -289,6 +293,8 @@
                                 </select>
                             </div>
                         </div>
+
+                        <div id="payrollHolidayInfo" class="hidden mt-3 pt-3 border-t border-slate-100"></div>
                     </div>
 
                     <div class="bg-blue-600 rounded-xl shadow-md border border-blue-700 p-6 mb-6 flex flex-col md:flex-row justify-between items-center text-white gap-4">
@@ -571,11 +577,109 @@
         </div>
     </div>
 
+    <!-- MODAL KELOLA HARI LIBUR -->
+    <div id="modalHolidays" class="fixed inset-0 bg-slate-900/50 hidden z-[55] flex items-start justify-center p-4 overflow-y-auto" onclick="if (event.target === this) closeHolidaysModal()">
+        <div class="bg-white rounded-xl shadow-lg w-full max-w-3xl mt-6 mb-8 relative overflow-hidden">
+            <div class="flex justify-between items-center p-5 sm:p-6 border-b border-slate-100">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-days text-blue-600"></i>
+                        Kelola Hari Libur
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Libur nasional, cuti bersama, atau libur khusus selain hari Minggu.</p>
+                </div>
+                <button type="button" onclick="closeHolidaysModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700 flex items-center justify-center transition" aria-label="Tutup modal hari libur">
+                    <i class="fa-solid fa-times"></i>
+                </button>
+            </div>
+
+            <div class="p-5 sm:p-6 space-y-6">
+                <form id="formHoliday" onsubmit="submitHolidayForm(event)" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 id="holidayFormTitle" class="text-xs font-bold text-slate-600 uppercase tracking-wider">Tambah Hari Libur Baru</h3>
+                        <button type="button" id="btnCancelEditHoliday" onclick="resetHolidayForm()" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-700 underline">Batal Edit</button>
+                    </div>
+
+                    <input type="hidden" id="holidayId" value="">
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="holidayStartDate" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Mulai <span class="text-rose-500">*</span></label>
+                            <input type="date" id="holidayStartDate" required onchange="handleHolidayStartDateChange()" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="holidayEndDate" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Selesai <span class="text-rose-500">*</span></label>
+                            <input type="date" id="holidayEndDate" required onchange="updateHolidayPreview()" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="holidayDescription" class="block text-xs font-semibold text-slate-700 mb-1">Keterangan (Opsional)</label>
+                        <input type="text" id="holidayDescription" maxlength="150" placeholder="Contoh: Libur / Cuti Bersama, Idulfitri, Libur Toko" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+
+                    <div id="holidayRangePreview" class="hidden text-xs rounded-lg px-3 py-2 border"></div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                        <span class="text-[11px] text-slate-500">Hari Minggu otomatis libur dan tidak dihitung ganda.</span>
+                        <button type="submit" id="btnSubmitHoliday" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition shadow-sm flex items-center justify-center gap-2 shrink-0">
+                            <i class="fa-solid fa-plus"></i> Simpan Hari Libur
+                        </button>
+                    </div>
+                </form>
+
+                <div class="space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="text-sm font-bold text-slate-800">Daftar Hari Libur</h3>
+                            <span id="holidaySummaryBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">0 hari efektif</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <select id="holidayYearFilter" onchange="renderHolidayList()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-base sm:text-xs font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500" aria-label="Filter tahun hari libur">
+                                <option value="all">Semua Tahun</option>
+                            </select>
+                            <button type="button" onclick="loadHolidays(true, false)" class="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Muat ulang data">
+                                <i class="fa-solid fa-rotate-right text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="holidayLoading" class="hidden py-8 flex flex-col items-center justify-center text-slate-500">
+                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-2"></div>
+                        <span class="text-xs font-medium">Memuat daftar hari libur...</span>
+                    </div>
+
+                    <div id="holidayEmpty" class="hidden py-8 px-4 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl">
+                        <i class="fa-regular fa-calendar-xmark text-3xl text-slate-300 mb-2"></i>
+                        <p class="text-sm font-semibold text-slate-600">Belum ada hari libur tambahan</p>
+                        <p class="text-xs text-slate-400 mt-0.5">Gunakan formulir di atas untuk menambahkan tanggal libur selain hari Minggu.</p>
+                    </div>
+
+                    <div id="holidayListContainer" class="space-y-2 max-h-[340px] overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI HAPUS HARI LIBUR -->
+    <div id="modalHapusHoliday" class="fixed inset-0 bg-slate-900/60 hidden z-[60] flex items-center justify-center p-4" onclick="if (event.target === this) closeDeleteHolidayModal()">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 relative">
+            <h3 class="text-lg font-bold text-slate-800 mb-2">Hapus Hari Libur?</h3>
+            <p class="text-sm text-slate-600 mb-1">Data libur berikut akan dihapus permanen:</p>
+            <div id="deleteHolidayInfo" class="bg-rose-50 border border-rose-100 rounded-lg p-3 text-xs text-rose-800 font-semibold my-3 break-words"></div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeDeleteHolidayModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-lg transition">Batal</button>
+                <button type="button" id="btnConfirmDeleteHoliday" onclick="confirmDeleteHoliday()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold rounded-lg transition flex items-center gap-2">Hapus</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modul JavaScript (Urutan Dependency Diperhatikan) -->
     <script src="js/config.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/employees.js"></script>
+    <script src="js/holidays.js"></script>
     <script src="js/evaluation.js"></script>
     <script src="js/tasks.js"></script>
     <script src="js/payroll.js"></script>
