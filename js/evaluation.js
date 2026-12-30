@@ -540,13 +540,25 @@ async function loadUnlistedTaskLogs(isSilentRefresh = false) {
     }
 }
 
+let currentUnlistedModeFilter = 'all';
+
+function setUnlistedModeFilter(mode, shouldRender = true) {
+    currentUnlistedModeFilter = (mode === 'individu' || mode === 'bersama') ? mode : 'all';
+    if (shouldRender) renderUnlistedTaskLogs();
+}
+
 function renderUnlistedTaskLogs() {
     const container = document.getElementById('eval-unlisted-container');
     const emptyEl = document.getElementById('empty-eval-unlisted');
+    const summaryEl = document.getElementById('eval-unlisted-summary');
     if (!container || !emptyEl) return;
 
     if (appState.unlistedTaskError) {
         emptyEl.classList.add('hidden');
+        if (summaryEl) {
+            summaryEl.classList.add('hidden');
+            summaryEl.innerHTML = '';
+        }
         const title = appState.unlistedTaskError.isMissingTable
             ? 'Tabel Laporan Belum Terdaftar Belum Dibuat'
             : 'Gagal Memuat Laporan Belum Terdaftar';
@@ -568,12 +580,71 @@ function renderUnlistedTaskLogs() {
     const logs = Array.isArray(appState.currentUnlistedTaskLogs) ? appState.currentUnlistedTaskLogs : [];
     if (logs.length === 0) {
         container.innerHTML = '';
+        if (summaryEl) {
+            summaryEl.classList.add('hidden');
+            summaryEl.innerHTML = '';
+        }
         emptyEl.classList.remove('hidden');
         return;
     }
 
+    const getLogMode = (log) => {
+        const raw = log && log.work_mode !== undefined && log.work_mode !== null
+            ? String(log.work_mode).trim().toLowerCase()
+            : '';
+        if (raw === 'bersama') return 'bersama';
+        if (raw === 'individu') return 'individu';
+        return '';
+    };
+
+    const individuCount = logs.filter(l => getLogMode(l) === 'individu').length;
+    const bersamaCount = logs.filter(l => getLogMode(l) === 'bersama').length;
+    const hasAnyMode = (individuCount + bersamaCount) > 0;
+
+    if (summaryEl) {
+        if (hasAnyMode) {
+            const mkCls = (key) => {
+                const isAct = currentUnlistedModeFilter === key;
+                if (!isAct) return 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+                if (key === 'individu') return 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all bg-sky-600 text-white border-sky-600 shadow-sm';
+                if (key === 'bersama') return 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all bg-amber-500 text-white border-amber-500 shadow-sm';
+                return 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all bg-indigo-600 text-white border-indigo-600 shadow-sm';
+            };
+            summaryEl.innerHTML = `
+                <button type="button" onclick="setUnlistedModeFilter('all')" class="${mkCls('all')}">
+                    Semua <span class="px-1.5 py-0.5 leading-none rounded-full text-[10px] ${currentUnlistedModeFilter === 'all' ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-700'}">${logs.length}</span>
+                </button>
+                <button type="button" onclick="setUnlistedModeFilter('individu')" class="${mkCls('individu')}">
+                    <i class="fa-solid fa-user text-[9px]"></i> Individu <span class="px-1.5 py-0.5 leading-none rounded-full text-[10px] ${currentUnlistedModeFilter === 'individu' ? 'bg-white/25 text-white' : 'bg-sky-50 text-sky-700'}">${individuCount}</span>
+                </button>
+                <button type="button" onclick="setUnlistedModeFilter('bersama')" class="${mkCls('bersama')}">
+                    <i class="fa-solid fa-users text-[9px]"></i> Bersama <span class="px-1.5 py-0.5 leading-none rounded-full text-[10px] ${currentUnlistedModeFilter === 'bersama' ? 'bg-white/25 text-white' : 'bg-amber-50 text-amber-800'}">${bersamaCount}</span>
+                </button>
+            `;
+            summaryEl.classList.remove('hidden');
+        } else {
+            summaryEl.classList.add('hidden');
+            summaryEl.innerHTML = '';
+        }
+    }
+
+    const filteredLogs = (currentUnlistedModeFilter === 'all' || !hasAnyMode)
+        ? logs
+        : logs.filter(l => getLogMode(l) === currentUnlistedModeFilter);
+
     emptyEl.classList.add('hidden');
-    container.innerHTML = logs.map(log => {
+    if (filteredLogs.length === 0) {
+        const modeText = currentUnlistedModeFilter === 'bersama' ? 'Bersama' : 'Individu';
+        container.innerHTML = `
+            <div class="p-6 rounded-2xl border border-slate-200 border-dashed bg-white text-center">
+                <p class="text-xs font-bold text-slate-600">Tidak ada laporan mode ${modeText}</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Ubah filter di atas ke <b>Semua</b> untuk melihat seluruh laporan pada filter ini.</p>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = filteredLogs.map(log => {
         const emp = appState.evalEmployeeMap[log.pic_id];
         const empName = emp ? emp.nama : `Karyawan #${log.pic_id}`;
         const empCode = emp?.noid ? ` (${escapeHtml(emp.noid)})` : '';
@@ -588,6 +659,25 @@ function renderUnlistedTaskLogs() {
         const sourceLabel = sourceRaw.toLowerCase() === 'absensi'
             ? 'Via Aplikasi Absensi'
             : `Sumber: ${sourceRaw}`;
+
+        const qtyText = log.quantity !== undefined && log.quantity !== null && String(log.quantity).trim() !== ''
+            ? String(log.quantity).trim()
+            : '';
+        const qtyBadge = qtyText
+            ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"><i class="fa-solid fa-layer-group text-[10px]"></i> ${escapeHtml(qtyText)}</span>`
+            : '';
+
+        const mode = getLogMode(log);
+        const modeBadge = mode === 'bersama'
+            ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200"><i class="fa-solid fa-users text-[10px]"></i> Bersama</span>`
+            : mode === 'individu'
+                ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200"><i class="fa-solid fa-user text-[10px]"></i> Individu</span>`
+                : '';
+
+        const metaRowHtml = (qtyBadge || modeBadge)
+            ? `<div class="mt-2 flex flex-wrap items-center gap-1.5">${qtyBadge}${modeBadge}</div>`
+            : '';
+
         const notesHtml = log.notes && String(log.notes).trim() !== ''
             ? `<div class="mt-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-600 leading-relaxed whitespace-pre-line">${escapeHtml(String(log.notes).trim())}</div>`
             : '';
@@ -607,7 +697,8 @@ function renderUnlistedTaskLogs() {
                         <i class="fa-solid fa-check-double"></i> Selesai${timePart}
                     </span>
                 </div>
-                <h4 class="font-bold text-sm text-slate-800 leading-snug">${escapeHtml(log.title)}</h4>
+                <h4 class="font-bold text-sm text-slate-800 leading-snug break-words">${escapeHtml(log.title)}</h4>
+                ${metaRowHtml}
                 ${notesHtml}
                 <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap items-center gap-1.5">

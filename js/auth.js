@@ -197,6 +197,12 @@ function resetViewsAfterLogout() {
     if (unlistedSubBadge) unlistedSubBadge.innerText = '0';
     const unlistedCountLabel = document.getElementById('unlisted-task-count-label');
     if (unlistedCountLabel) unlistedCountLabel.innerText = '0 LAPORAN';
+    const unlistedSummary = document.getElementById('eval-unlisted-summary');
+    if (unlistedSummary) {
+        unlistedSummary.innerHTML = '';
+        unlistedSummary.classList.add('hidden');
+    }
+    if (typeof setUnlistedModeFilter === 'function') setUnlistedModeFilter('all', false);
     if (typeof setEvalSubTab === 'function') setEvalSubTab('scheduled', false);
 
     // Reset Tugas

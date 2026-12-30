@@ -244,7 +244,7 @@
                                     <i class="fa-solid fa-circle-info text-indigo-500 mt-0.5 shrink-0"></i>
                                     <div>
                                         <h3 class="text-xs font-extrabold text-indigo-900">Laporan Pekerjaan Belum Terdaftar</h3>
-                                        <p class="text-[11px] text-indigo-700 leading-relaxed mt-0.5">Pekerjaan harian yang belum sempat dimasukkan ke Manajemen Tugas (mis. balas chat pelanggan, desain, cetak, atau finishing). Data bersifat baca-saja (read-only).</p>
+                                        <p class="text-[11px] text-indigo-700 leading-relaxed mt-0.5">Pekerjaan harian yang belum sempat dimasukkan ke Manajemen Tugas, lengkap dengan jumlah dan keterangan pengerjaan (individu/bersama). Data bersifat baca-saja (read-only).</p>
                                     </div>
                                 </div>
                                 <span id="unlisted-task-count-label" class="self-start sm:self-center shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-[10px] font-black tracking-wider">0 LAPORAN</span>
@@ -262,6 +262,8 @@
                                 <h4 class="font-bold text-slate-700 text-sm mb-1">Belum Ada Laporan</h4>
                                 <p class="text-[11px] text-slate-500 max-w-[270px] leading-relaxed">Tidak ditemukan laporan pekerjaan harian yang belum sempat dimasukkan ke Manajemen Tugas pada filter karyawan atau rentang tanggal yang dipilih.</p>
                             </div>
+
+                            <div id="eval-unlisted-summary" class="hidden flex flex-wrap items-center gap-1.5"></div>
 
                             <div id="eval-unlisted-container" class="space-y-3"></div>
                         </div>
@@ -725,10 +727,10 @@
     <!-- Modul JavaScript (Urutan Dependency Diperhatikan) -->
     <script src="js/config.js?v=20261230"></script>
     <script src="js/utils.js"></script>
-    <script src="js/auth.js?v=20261230"></script>
+    <script src="js/auth.js?v=20261230-unlisted2"></script>
     <script src="js/employees.js?v=20261230"></script>
     <script src="js/holidays.js"></script>
-    <script src="js/evaluation.js?v=20261230"></script>
+    <script src="js/evaluation.js?v=20261230-unlisted2"></script>
     <script src="js/tasks.js?v=20261230"></script>
     <script src="js/payroll.js"></script>
     <script src="js/app.js"></script>
