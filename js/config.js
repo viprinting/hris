@@ -135,10 +135,17 @@ function createInitialState() {
         // Penilaian Kinerja
         currentEvalLogs: [],
         currentEvalStatusFilter: 'all',
+        currentEvalSubTab: 'scheduled',
         evalRealtimeSubscription: null,
         evalRealtimeTimer: null,
         evalTaskTypeMap: {},
         evalRequestSeq: 0,
+
+        // Laporan Pekerjaan Belum Terdaftar (public.unlisted_task_logs)
+        currentUnlistedTaskLogs: [],
+        unlistedTaskError: null,
+        unlistedTaskRequestSeq: 0,
+        unlistedTaskRealtimeTimer: null,
 
         // Hari Libur (public.holidays)
         holidays: [],

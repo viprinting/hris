@@ -119,7 +119,7 @@
                             <div>
                                 <label for="eval-employee-select" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 ml-1">Karyawan (PIC)</label>
                                 <div class="relative">
-                                    <select id="eval-employee-select" onchange="loadEvaluationLogs()" class="w-full pl-3 pr-9 py-2.5 bg-slate-50 text-slate-800 border border-slate-200 rounded-xl outline-none appearance-none cursor-pointer text-xs font-bold shadow-sm focus:ring-2 focus:ring-blue-500">
+                                    <select id="eval-employee-select" onchange="refreshAllEvaluationData()" class="w-full pl-3 pr-9 py-2.5 bg-slate-50 text-slate-800 border border-slate-200 rounded-xl outline-none appearance-none cursor-pointer text-xs font-bold shadow-sm focus:ring-2 focus:ring-blue-500">
                                         <option value="all">Semua Karyawan</option>
                                     </select>
                                     <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
@@ -153,13 +153,28 @@
                                 <button type="button" id="eval-preset-week" onclick="setEvalDatePreset('week')" class="eval-preset-btn"></button>
                                 <button type="button" id="eval-preset-month" onclick="setEvalDatePreset('month')" class="eval-preset-btn"></button>
                             </div>
-                            <button type="button" onclick="loadEvaluationLogs()" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Refresh Data">
+                            <button type="button" onclick="refreshAllEvaluationData()" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Refresh Data">
                                 <i class="fa-solid fa-rotate-right text-xs"></i>
                             </button>
                         </div>
                     </div>
 
-                    <main class="flex-1 px-4 py-5 safe-pb space-y-5">
+                    <main class="flex-1 px-4 py-5 safe-pb space-y-4">
+                        <!-- Sub-tab: Tugas Terdaftar vs Belum Terdaftar -->
+                        <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/70 rounded-2xl border border-slate-200">
+                            <button type="button" id="eval-subtab-scheduled" onclick="setEvalSubTab('scheduled')" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold transition-all bg-white text-blue-700 shadow-sm ring-1 ring-slate-200">
+                                <i class="fa-solid fa-clipboard-check text-[11px]"></i>
+                                <span>Tugas Terdaftar</span>
+                                <span id="badge-eval-subtab-scheduled" class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-blue-100 text-blue-700">0</span>
+                            </button>
+                            <button type="button" id="eval-subtab-unlisted" onclick="setEvalSubTab('unlisted')" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-800 hover:bg-slate-200/50">
+                                <i class="fa-solid fa-clock-rotate-left text-[11px]"></i>
+                                <span>Belum Terdaftar</span>
+                                <span id="badge-eval-subtab-unlisted" class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-slate-300/70 text-slate-700">0</span>
+                            </button>
+                        </div>
+
+                        <div id="eval-scheduled-section" class="space-y-5">
                         <!-- Ringkasan Statistik Kinerja (KPI Monitoring) -->
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                             <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
@@ -220,6 +235,36 @@
 
                         <!-- Daftar Log Tugas -->
                         <div id="eval-logs-container" class="space-y-3"></div>
+                        </div>
+
+                        <!-- Section: Laporan Pekerjaan Belum Terdaftar (Read-Only) -->
+                        <div id="eval-unlisted-section" class="hidden space-y-4">
+                            <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                <div class="flex items-start gap-2.5">
+                                    <i class="fa-solid fa-circle-info text-indigo-500 mt-0.5 shrink-0"></i>
+                                    <div>
+                                        <h3 class="text-xs font-extrabold text-indigo-900">Laporan Pekerjaan Belum Terdaftar</h3>
+                                        <p class="text-[11px] text-indigo-700 leading-relaxed mt-0.5">Pekerjaan harian yang belum sempat dimasukkan ke Manajemen Tugas (mis. balas chat pelanggan, desain, cetak, atau finishing). Data bersifat baca-saja (read-only).</p>
+                                    </div>
+                                </div>
+                                <span id="unlisted-task-count-label" class="self-start sm:self-center shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-[10px] font-black tracking-wider">0 LAPORAN</span>
+                            </div>
+
+                            <div id="loading-eval-unlisted" class="hidden flex flex-col items-center justify-center py-12 text-slate-500">
+                                <div class="loader mb-3 text-indigo-500"></div>
+                                <p class="text-xs font-medium">Memuat laporan belum terdaftar...</p>
+                            </div>
+
+                            <div id="empty-eval-unlisted" class="hidden flex flex-col items-center justify-center py-12 text-center bg-white rounded-2xl border border-slate-200 border-dashed">
+                                <div class="w-16 h-16 bg-indigo-50 text-indigo-300 rounded-full flex items-center justify-center mb-3 text-3xl">
+                                    <i class="fa-solid fa-clock-rotate-left"></i>
+                                </div>
+                                <h4 class="font-bold text-slate-700 text-sm mb-1">Belum Ada Laporan</h4>
+                                <p class="text-[11px] text-slate-500 max-w-[270px] leading-relaxed">Tidak ditemukan laporan pekerjaan harian yang belum sempat dimasukkan ke Manajemen Tugas pada filter karyawan atau rentang tanggal yang dipilih.</p>
+                            </div>
+
+                            <div id="eval-unlisted-container" class="space-y-3"></div>
+                        </div>
                     </main>
                 </div>
             </div>
@@ -243,9 +288,12 @@
                     </div>
 
                     <main class="flex-1 px-4 py-5 safe-pb">
-                        <div class="flex justify-between items-end mb-4 px-1">
-                            <h3 class="text-sm font-extrabold text-slate-800 tracking-tight">Daftar Tugas Karyawan</h3>
-                            <span id="task-count" class="bg-blue-100 text-blue-700 text-[10px] font-black px-2.5 py-1 rounded-md tracking-wider">0 TUGAS</span>
+                        <div class="flex justify-between items-start gap-2 mb-4 px-1">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-800 tracking-tight">Daftar Tugas Karyawan</h3>
+                                <p class="text-[10px] text-slate-400 mt-0.5 leading-snug">Pekerjaan harian yang belum sempat didaftarkan dapat dipantau di Penilaian &rarr; Belum Terdaftar.</p>
+                            </div>
+                            <span id="task-count" class="bg-blue-100 text-blue-700 text-[10px] font-black px-2.5 py-1 rounded-md tracking-wider whitespace-nowrap shrink-0">0 TUGAS</span>
                         </div>
 
                         <div id="loading-tasks" class="hidden flex flex-col items-center justify-center py-12 text-slate-500">
@@ -675,13 +723,13 @@
     </div>
 
     <!-- Modul JavaScript (Urutan Dependency Diperhatikan) -->
-    <script src="js/config.js"></script>
+    <script src="js/config.js?v=20261230"></script>
     <script src="js/utils.js"></script>
-    <script src="js/auth.js"></script>
-    <script src="js/employees.js"></script>
+    <script src="js/auth.js?v=20261230"></script>
+    <script src="js/employees.js?v=20261230"></script>
     <script src="js/holidays.js"></script>
-    <script src="js/evaluation.js"></script>
-    <script src="js/tasks.js"></script>
+    <script src="js/evaluation.js?v=20261230"></script>
+    <script src="js/tasks.js?v=20261230"></script>
     <script src="js/payroll.js"></script>
     <script src="js/app.js"></script>
 </body>

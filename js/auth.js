@@ -18,7 +18,11 @@ function switchTab(tab) {
     });
 
     if (tab === 'penilaian' && appState.currentUser) {
-        loadEvaluationLogs();
+        if (typeof refreshAllEvaluationData === 'function') {
+            refreshAllEvaluationData();
+        } else {
+            loadEvaluationLogs();
+        }
     }
     if (tab === 'gaji' && appState.currentUser) {
         if (typeof handlePayrollTabActivated === 'function') {
@@ -183,6 +187,17 @@ function resetViewsAfterLogout() {
     // Reset Penilaian
     const evalContainer = document.getElementById('eval-logs-container');
     if (evalContainer) evalContainer.innerHTML = '';
+    const unlistedContainer = document.getElementById('eval-unlisted-container');
+    if (unlistedContainer) unlistedContainer.innerHTML = '';
+    document.getElementById('loading-eval-unlisted')?.classList.add('hidden');
+    document.getElementById('empty-eval-unlisted')?.classList.add('hidden');
+    const scheduledSubBadge = document.getElementById('badge-eval-subtab-scheduled');
+    if (scheduledSubBadge) scheduledSubBadge.innerText = '0';
+    const unlistedSubBadge = document.getElementById('badge-eval-subtab-unlisted');
+    if (unlistedSubBadge) unlistedSubBadge.innerText = '0';
+    const unlistedCountLabel = document.getElementById('unlisted-task-count-label');
+    if (unlistedCountLabel) unlistedCountLabel.innerText = '0 LAPORAN';
+    if (typeof setEvalSubTab === 'function') setEvalSubTab('scheduled', false);
 
     // Reset Tugas
     const tasksContainer = document.getElementById('tasks-container');

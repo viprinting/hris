@@ -2,6 +2,7 @@
 // MODUL: PENILAIAN KINERJA (DAILY TASK LOGS)
 // ==========================================
 function initAppPenilaian() {
+    setEvalSubTab(appState.currentEvalSubTab || 'scheduled', false);
     setEvalDatePreset('today', false);
     setupEvalRealtime();
 }
@@ -62,7 +63,7 @@ function handleEvalDateChange() {
 
     updateEvalDateDisplay();
     syncActiveEvalPreset();
-    loadEvaluationLogs();
+    refreshAllEvaluationData();
 }
 
 function setEvalDatePreset(preset, shouldLoad = true) {
@@ -77,13 +78,17 @@ function setEvalDatePreset(preset, shouldLoad = true) {
 
     updateEvalDateDisplay();
     syncActiveEvalPreset();
-    if (shouldLoad) loadEvaluationLogs();
+    if (shouldLoad) refreshAllEvaluationData();
 }
 
 function cleanupEvalRealtime() {
     if (appState.evalRealtimeTimer) {
         clearTimeout(appState.evalRealtimeTimer);
         appState.evalRealtimeTimer = null;
+    }
+    if (appState.unlistedTaskRealtimeTimer) {
+        clearTimeout(appState.unlistedTaskRealtimeTimer);
+        appState.unlistedTaskRealtimeTimer = null;
     }
     if (appState.evalRealtimeSubscription && supabaseClient) {
         supabaseClient.removeChannel(appState.evalRealtimeSubscription);
@@ -108,6 +113,19 @@ function setupEvalRealtime() {
                 clearTimeout(appState.evalRealtimeTimer);
                 appState.evalRealtimeTimer = setTimeout(() => {
                     loadEvaluationLogs(true);
+                }, 300);
+            }
+        )
+        .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'unlisted_task_logs' },
+            () => {
+                const isPenilaianActive = !document.getElementById('penilaian-view').classList.contains('hidden');
+                if (!isPenilaianActive || !appState.currentUser) return;
+
+                clearTimeout(appState.unlistedTaskRealtimeTimer);
+                appState.unlistedTaskRealtimeTimer = setTimeout(() => {
+                    loadUnlistedTaskLogs(true);
                 }, 300);
             }
         )
@@ -210,6 +228,8 @@ function updateEvalSummary(logs) {
     document.getElementById('badge-eval-unrated').innerText = unratedLogs.length;
     document.getElementById('badge-eval-pending').innerText = pendingLogs.length;
     document.getElementById('badge-eval-rated').innerText = ratedLogs.length;
+    const subBadge = document.getElementById('badge-eval-subtab-scheduled');
+    if (subBadge) subBadge.innerText = total;
 }
 
 function setEvalStatusFilter(status, shouldRender = true) {
@@ -377,4 +397,230 @@ async function submitTaskEvaluation(logId, evaluationValue) {
     } catch (err) {
         showToast('Gagal Menyimpan', err.message || 'Terjadi kesalahan.', 'error');
     }
+}
+
+// ==========================================
+// LAPORAN PEKERJAAN BELUM TERDAFTAR (READ-ONLY)
+// Tabel Supabase: public.unlisted_task_logs
+// ==========================================
+function refreshAllEvaluationData(isSilentRefresh = false) {
+    loadEvaluationLogs(isSilentRefresh);
+    loadUnlistedTaskLogs(isSilentRefresh);
+}
+
+function setEvalSubTab(subTab, shouldRefresh = false) {
+    const target = subTab === 'unlisted' ? 'unlisted' : 'scheduled';
+    appState.currentEvalSubTab = target;
+
+    const scheduledBtn = document.getElementById('eval-subtab-scheduled');
+    const unlistedBtn = document.getElementById('eval-subtab-unlisted');
+    const scheduledSec = document.getElementById('eval-scheduled-section');
+    const unlistedSec = document.getElementById('eval-unlisted-section');
+    const scheduledBadge = document.getElementById('badge-eval-subtab-scheduled');
+
+    const baseBtnCls = 'flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-bold transition-all';
+    const inactiveBtnCls = `${baseBtnCls} text-slate-600 hover:text-slate-800 hover:bg-slate-200/50`;
+
+    if (scheduledSec) scheduledSec.classList.toggle('hidden', target !== 'scheduled');
+    if (unlistedSec) unlistedSec.classList.toggle('hidden', target !== 'unlisted');
+
+    if (scheduledBtn) {
+        scheduledBtn.className = target === 'scheduled'
+            ? `${baseBtnCls} bg-white text-blue-700 shadow-sm ring-1 ring-slate-200`
+            : inactiveBtnCls;
+    }
+    if (unlistedBtn) {
+        unlistedBtn.className = target === 'unlisted'
+            ? `${baseBtnCls} bg-white text-indigo-700 shadow-sm ring-1 ring-indigo-200`
+            : inactiveBtnCls;
+    }
+    if (scheduledBadge) {
+        scheduledBadge.className = target === 'scheduled'
+            ? 'px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-blue-100 text-blue-700'
+            : 'px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-slate-300/70 text-slate-700';
+    }
+
+    updateUnlistedTaskBadges();
+
+    if (shouldRefresh && appState.currentUser) {
+        if (target === 'unlisted') loadUnlistedTaskLogs(true);
+        else loadEvaluationLogs(true);
+    }
+}
+
+function formatUnlistedTaskTimeWita(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    if (Number.isNaN(d.getTime())) return '';
+    try {
+        const fmt = new Intl.DateTimeFormat('id-ID', {
+            timeZone: 'Asia/Makassar',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+        });
+        return `${fmt.format(d).replace(/\./g, ':')} WITA`;
+    } catch (e) {
+        return typeof formatEvalTimestamp === 'function' ? formatEvalTimestamp(ts) : '';
+    }
+}
+
+function updateUnlistedTaskBadges() {
+    const badgeEl = document.getElementById('badge-eval-subtab-unlisted');
+    const countLabelEl = document.getElementById('unlisted-task-count-label');
+    const total = Array.isArray(appState.currentUnlistedTaskLogs) ? appState.currentUnlistedTaskLogs.length : 0;
+
+    if (appState.unlistedTaskError) {
+        if (badgeEl) {
+            badgeEl.innerText = '!';
+            badgeEl.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-800';
+        }
+        if (countLabelEl) countLabelEl.innerText = 'BELUM TERSEDIA';
+        return;
+    }
+
+    if (badgeEl) {
+        badgeEl.innerText = total;
+        badgeEl.className = appState.currentEvalSubTab === 'unlisted'
+            ? 'px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-100 text-indigo-700'
+            : 'px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-slate-300/70 text-slate-700';
+    }
+    if (countLabelEl) countLabelEl.innerText = `${total} LAPORAN`;
+}
+
+async function loadUnlistedTaskLogs(isSilentRefresh = false) {
+    if (!appState.currentUser || !supabaseClient) return;
+
+    const reqId = ++appState.unlistedTaskRequestSeq;
+    const empId = document.getElementById('eval-employee-select')?.value || 'all';
+    const startDate = document.getElementById('eval-date-start')?.value;
+    const endDate = document.getElementById('eval-date-end')?.value;
+
+    const loadingEl = document.getElementById('loading-eval-unlisted');
+    const emptyEl = document.getElementById('empty-eval-unlisted');
+    const container = document.getElementById('eval-unlisted-container');
+
+    if (!isSilentRefresh) {
+        loadingEl?.classList.remove('hidden');
+        emptyEl?.classList.add('hidden');
+        if (container) container.innerHTML = '';
+    }
+
+    try {
+        let query = supabaseClient
+            .from('unlisted_task_logs')
+            .select('*')
+            .order('work_date', { ascending: false })
+            .order('completed_at', { ascending: false })
+            .order('id', { ascending: false });
+
+        if (empId !== 'all') query = query.eq('pic_id', empId);
+        if (startDate) query = query.gte('work_date', startDate);
+        if (endDate) query = query.lte('work_date', endDate);
+
+        const { data, error } = await query;
+        if (reqId !== appState.unlistedTaskRequestSeq) return;
+        if (error) throw error;
+
+        appState.unlistedTaskError = null;
+        appState.currentUnlistedTaskLogs = data || [];
+        loadingEl?.classList.add('hidden');
+        updateUnlistedTaskBadges();
+        renderUnlistedTaskLogs();
+    } catch (err) {
+        if (reqId !== appState.unlistedTaskRequestSeq) return;
+        loadingEl?.classList.add('hidden');
+        const msg = String(err?.message || 'Terjadi kesalahan.');
+        const isMissingTable = err?.code === '42P01' || err?.code === 'PGRST205' ||
+            (/unlisted_task_logs/i.test(msg) && /does not exist|schema cache|not found|could not find/i.test(msg));
+        appState.currentUnlistedTaskLogs = [];
+        appState.unlistedTaskError = { isMissingTable, message: msg };
+        updateUnlistedTaskBadges();
+        renderUnlistedTaskLogs();
+    }
+}
+
+function renderUnlistedTaskLogs() {
+    const container = document.getElementById('eval-unlisted-container');
+    const emptyEl = document.getElementById('empty-eval-unlisted');
+    if (!container || !emptyEl) return;
+
+    if (appState.unlistedTaskError) {
+        emptyEl.classList.add('hidden');
+        const title = appState.unlistedTaskError.isMissingTable
+            ? 'Tabel Laporan Belum Terdaftar Belum Dibuat'
+            : 'Gagal Memuat Laporan Belum Terdaftar';
+        const desc = appState.unlistedTaskError.isMissingTable
+            ? `Jalankan skrip migrasi SQL public.unlisted_task_logs di Supabase ${escapeHtml(ACTIVE_PROJECT.brandName)}, lalu klik tombol refresh.`
+            : escapeHtml(appState.unlistedTaskError.message);
+        container.innerHTML = `
+            <div class="p-4 rounded-2xl border border-amber-200 bg-amber-50/70 text-amber-900 flex items-start gap-3">
+                <i class="fa-solid fa-triangle-exclamation text-amber-500 mt-0.5 shrink-0"></i>
+                <div class="text-xs leading-relaxed">
+                    <h4 class="font-bold mb-0.5">${title}</h4>
+                    <p class="text-[11px] text-amber-800">${desc}</p>
+                </div>
+            </div>
+        `;
+        return;
+    }
+
+    const logs = Array.isArray(appState.currentUnlistedTaskLogs) ? appState.currentUnlistedTaskLogs : [];
+    if (logs.length === 0) {
+        container.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+    }
+
+    emptyEl.classList.add('hidden');
+    container.innerHTML = logs.map(log => {
+        const emp = appState.evalEmployeeMap[log.pic_id];
+        const empName = emp ? emp.nama : `Karyawan #${log.pic_id}`;
+        const empCode = emp?.noid ? ` (${escapeHtml(emp.noid)})` : '';
+        const isHoliday = typeof isHolidayDate === 'function' && isHolidayDate(log.work_date);
+        const holidayDesc = isHoliday && typeof getHolidayDescription === 'function' ? getHolidayDescription(log.work_date) : '';
+        const holidayTag = isHoliday
+            ? ` <span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-100 text-sky-700 border border-sky-200" title="${escapeAttr(holidayDesc)}">Libur</span>`
+            : '';
+        const timeText = log.completed_at ? formatUnlistedTaskTimeWita(log.completed_at) : '';
+        const timePart = timeText ? ` &bull; ${escapeHtml(timeText)}` : '';
+        const sourceRaw = String(log.source || 'absensi').trim();
+        const sourceLabel = sourceRaw.toLowerCase() === 'absensi'
+            ? 'Via Aplikasi Absensi'
+            : `Sumber: ${sourceRaw}`;
+        const notesHtml = log.notes && String(log.notes).trim() !== ''
+            ? `<div class="mt-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-600 leading-relaxed whitespace-pre-line">${escapeHtml(String(log.notes).trim())}</div>`
+            : '';
+
+        return `
+            <div class="p-4 rounded-2xl border bg-white border-indigo-200/80 border-l-4 border-l-indigo-500 shadow-sm transition-all">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center gap-1 text-xs font-extrabold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-lg border border-blue-100">
+                            <i class="fa-solid fa-user text-[10px]"></i> ${escapeHtml(empName)}${empCode}
+                        </span>
+                        <span class="text-[11px] font-semibold text-slate-500">
+                            <i class="fa-regular fa-calendar mr-1"></i>${escapeHtml(formatEvalDate(log.work_date))}${holidayTag}
+                        </span>
+                    </div>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                        <i class="fa-solid fa-check-double"></i> Selesai${timePart}
+                    </span>
+                </div>
+                <h4 class="font-bold text-sm text-slate-800 leading-snug">${escapeHtml(log.title)}</h4>
+                ${notesHtml}
+                <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80">
+                            <i class="fa-solid fa-clock-rotate-left text-[9px]"></i> Belum masuk daftar tugas
+                        </span>
+                        <span class="text-[10px] font-medium text-slate-400">${escapeHtml(sourceLabel)}</span>
+                    </div>
+                    <span class="text-[10px] font-semibold text-slate-400 flex items-center gap-1">
+                        <i class="fa-solid fa-eye text-[9px]"></i> Read-only
+                    </span>
+                </div>
+            </div>
+        `;
+    }).join('');
 }

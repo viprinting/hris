@@ -59,7 +59,11 @@ async function loadTasks(employeeId) {
 
         appState.currentTasks = data || [];
         document.getElementById('loading-tasks').classList.add('hidden');
-        document.getElementById('task-count').innerText = `${appState.currentTasks.length} TUGAS`;
+        const totalTasks = appState.currentTasks.length;
+        const activeTasks = appState.currentTasks.filter(t => t.is_active).length;
+        document.getElementById('task-count').innerText = totalTasks === 0
+            ? '0 TUGAS'
+            : `${activeTasks} AKTIF \u2022 ${totalTasks} TOTAL`;
 
         if (appState.currentTasks.length === 0) {
             document.getElementById('empty-tasks').classList.remove('hidden');

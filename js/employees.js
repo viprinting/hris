@@ -288,7 +288,11 @@ async function submitHapusKaryawan(e) {
         await handlePeriodeChange();
 
         if (!document.getElementById('penilaian-view').classList.contains('hidden')) {
-            loadEvaluationLogs(true);
+            if (typeof refreshAllEvaluationData === 'function') {
+                refreshAllEvaluationData(true);
+            } else {
+                loadEvaluationLogs(true);
+            }
         }
     });
 }
