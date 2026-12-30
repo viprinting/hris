@@ -1,11 +1,77 @@
 // ==========================================
 // NAVIGASI TAB & AUTENTIKASI
 // ==========================================
+const TAB_META = {
+    penilaian: {
+        title: 'Penilaian Kinerja',
+        subtitle: 'Pantau tugas terjadwal & laporan pekerjaan belum terdaftar'
+    },
+    tugas: {
+        title: 'Manajemen Tugas',
+        subtitle: 'Kelola daftar tugas rutin & sekali pakai per karyawan'
+    },
+    gaji: {
+        title: 'Hitung Gaji',
+        subtitle: 'Rekap kehadiran, lembur, potongan & slip gaji karyawan'
+    }
+};
+
+function getUserInitials(name) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'HR';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
+function updateHeaderDateWita() {
+    const el = document.getElementById('headerDatePill');
+    if (!el) return;
+    try {
+        el.textContent = new Intl.DateTimeFormat('id-ID', {
+            timeZone: 'Asia/Makassar',
+            weekday: 'short',
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+        }).format(new Date());
+    } catch (e) {
+        el.textContent = '';
+    }
+}
+
+function openSidebar() {
+    const sidebar = document.getElementById('appSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (sidebar) sidebar.classList.remove('-translate-x-full');
+    if (backdrop) backdrop.classList.remove('hidden');
+}
+
+function closeSidebar() {
+    const sidebar = document.getElementById('appSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (sidebar) sidebar.classList.add('-translate-x-full');
+    if (backdrop) backdrop.classList.add('hidden');
+}
+
+function toggleSidebar() {
+    const sidebar = document.getElementById('appSidebar');
+    if (!sidebar) return;
+    if (sidebar.classList.contains('-translate-x-full')) {
+        openSidebar();
+    } else {
+        closeSidebar();
+    }
+}
+
+if (typeof window !== 'undefined' && !window.__hrisSidebarKeyBound) {
+    window.__hrisSidebarKeyBound = true;
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeSidebar();
+    });
+}
+
 function switchTab(tab) {
     if (!TAB_KEYS.includes(tab)) return;
-
-    const activeCls = 'flex-1 px-4 py-3 text-white font-bold border-b-4 border-white whitespace-nowrap text-sm transition-all text-center';
-    const inactiveCls = 'flex-1 px-4 py-3 text-blue-200 font-medium border-b-4 border-transparent hover:text-white whitespace-nowrap text-sm transition-all text-center';
 
     TAB_KEYS.forEach(key => {
         const viewEl = document.getElementById(`${key}-view`);
@@ -14,8 +80,20 @@ function switchTab(tab) {
 
         const isActive = key === tab;
         viewEl.classList.toggle('hidden', !isActive);
-        tabEl.className = isActive ? activeCls : inactiveCls;
+        tabEl.classList.toggle('is-active', isActive);
+        tabEl.setAttribute('aria-current', isActive ? 'page' : 'false');
     });
+
+    const meta = TAB_META[tab];
+    const titleEl = document.getElementById('activePageTitle');
+    const subEl = document.getElementById('activePageSubtitle');
+    if (meta && titleEl) titleEl.textContent = meta.title;
+    if (meta && subEl) subEl.textContent = meta.subtitle;
+
+    const scrollArea = document.getElementById('mainScrollArea');
+    if (scrollArea) scrollArea.scrollTop = 0;
+
+    closeSidebar();
 
     if (tab === 'penilaian' && appState.currentUser) {
         if (typeof refreshAllEvaluationData === 'function') {
@@ -60,7 +138,18 @@ async function verifyAdminPassword(password) {
 
 async function onAuthenticated(user, welcomeTitle, welcomeMsg) {
     appState.currentUser = user;
-    document.getElementById('userInfo').textContent = `${user.name} (${user.position})`;
+    const userInfoEl = document.getElementById('userInfo');
+    if (userInfoEl) userInfoEl.textContent = user.name || '-';
+    const roleBadgeEl = document.getElementById('userRoleBadge');
+    if (roleBadgeEl) roleBadgeEl.textContent = user.position || '';
+    const avatarEl = document.getElementById('userAvatarInitials');
+    if (avatarEl) avatarEl.textContent = getUserInitials(user.name);
+    const mobileBrandEl = document.getElementById('mobileBrandName');
+    if (mobileBrandEl && typeof ACTIVE_PROJECT !== 'undefined') {
+        mobileBrandEl.textContent = ACTIVE_PROJECT.brandName;
+    }
+    updateHeaderDateWita();
+    closeSidebar();
     document.getElementById('loginView').classList.add('hidden');
     document.getElementById('appView').classList.remove('hidden');
 
@@ -77,6 +166,7 @@ async function onAuthenticated(user, welcomeTitle, welcomeMsg) {
 }
 
 function clearSessionAndShowLogin() {
+    closeSidebar();
     localStorage.removeItem(SESSION_STORAGE_KEY);
     document.getElementById('loginView').classList.remove('hidden');
     document.getElementById('appView').classList.add('hidden');
@@ -251,12 +341,18 @@ function handleLogout() {
     resetAppState();
     resetViewsAfterLogout();
 
+    closeSidebar();
     localStorage.removeItem(SESSION_STORAGE_KEY);
     document.getElementById('loginView').classList.remove('hidden');
     document.getElementById('appView').classList.add('hidden');
     document.getElementById('loginUsername').value = '';
     document.getElementById('loginPassword').value = '';
-    document.getElementById('userInfo').textContent = '';
+    const userInfoEl = document.getElementById('userInfo');
+    if (userInfoEl) userInfoEl.textContent = '';
+    const roleBadgeEl = document.getElementById('userRoleBadge');
+    if (roleBadgeEl) roleBadgeEl.textContent = '';
+    const avatarEl = document.getElementById('userAvatarInitials');
+    if (avatarEl) avatarEl.textContent = 'HR';
 
     showToast('Sukses', 'Anda telah keluar.', 'success');
 }

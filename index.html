@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#2563eb">
+    <meta name="theme-color" content="#ffffff">
     <title>HRIS &amp; Tugas VIP</title>
 
     <!-- Libraries -->
@@ -15,7 +15,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
     <!-- Styles Kustom -->
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/styles.css?v=20261230-sidebar1">
 </head>
 <body class="text-slate-800 antialiased relative overflow-x-hidden">
 
@@ -67,54 +67,120 @@
     </div>
 
     <!-- CONTAINER APLIKASI UTAMA -->
-    <div id="appView" class="hidden h-screen flex flex-col">
-        <!-- GLOBAL NAVBAR & TABS -->
-        <nav class="bg-blue-600 shadow-md shrink-0">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="flex justify-between items-center h-16 pt-safe">
-                    <div class="flex items-center">
-                        <div class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm border border-white/30 mr-2 text-white">
-                            <i class="fa-solid fa-layer-group text-sm"></i>
-                        </div>
-                        <span id="brandName" class="font-bold text-lg md:text-xl text-white">HRIS VIP</span>
+    <div id="appView" class="hidden h-screen overflow-hidden bg-slate-100/80">
+        <!-- BACKDROP SIDEBAR (MOBILE / TABLET) -->
+        <div id="sidebarBackdrop" onclick="closeSidebar()" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 lg:hidden transition-opacity"></div>
+
+        <!-- SIDEBAR NAVIGASI KIRI -->
+        <aside id="appSidebar" aria-label="Navigasi utama" class="fixed inset-y-0 left-0 z-50 w-[272px] max-w-[85vw] lg:w-[260px] lg:max-w-none bg-white border-r border-slate-200/80 flex flex-col transform -translate-x-full transition-transform duration-200 ease-out shadow-2xl lg:shadow-none lg:static lg:translate-x-0 lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:h-full">
+            <!-- Header Brand Sidebar -->
+            <div class="h-16 px-4 pt-safe flex items-center justify-between border-b border-slate-100 shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-600/25 shrink-0">
+                        <i class="fa-solid fa-layer-group text-sm"></i>
                     </div>
-                    <div class="flex items-center space-x-2 sm:space-x-4">
-                        <span id="userInfo" class="text-white text-sm opacity-90 hidden md:block"></span>
+                    <div class="min-w-0">
+                        <div id="brandName" class="font-extrabold text-base text-slate-800 tracking-tight truncate leading-tight">HRIS VIP</div>
+                        <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider leading-tight">Panel Manajemen</div>
+                    </div>
+                </div>
+                <button type="button" onclick="closeSidebar()" aria-label="Tutup menu" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
 
-                        <button type="button" onclick="openKaryawanModal('add')" title="Tambah Karyawan" class="p-2 sm:px-3 sm:py-2 bg-white/20 hover:bg-white/30 text-white text-xs sm:text-sm font-medium rounded-lg transition border border-white/30 flex items-center">
-                            <i class="fa-solid fa-user-plus"></i><span class="hidden sm:inline sm:ml-2">Karyawan</span>
+            <!-- Menu Navigasi Utama & Pengelolaan -->
+            <nav class="flex-1 overflow-y-auto hris-scroll px-3 py-4 space-y-6">
+                <div>
+                    <p class="px-3 mb-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Menu Utama</p>
+                    <div class="space-y-1.5">
+                        <button type="button" onclick="switchTab('penilaian')" id="tab-penilaian" class="hris-nav-item is-active" aria-current="page">
+                            <span class="hris-nav-icon"><i class="fa-solid fa-chart-line"></i></span>
+                            <span class="truncate">Penilaian Kinerja</span>
+                            <span class="hris-nav-dot"></span>
                         </button>
-
-                        <button type="button" onclick="openHolidaysModal()" title="Kelola Hari Libur" class="p-2 sm:px-3 sm:py-2 bg-white/20 hover:bg-white/30 text-white text-xs sm:text-sm font-medium rounded-lg transition border border-white/30 flex items-center">
-                            <i class="fa-solid fa-calendar-days"></i><span class="hidden sm:inline sm:ml-2">Hari Libur</span>
+                        <button type="button" onclick="switchTab('tugas')" id="tab-tugas" class="hris-nav-item" aria-current="false">
+                            <span class="hris-nav-icon"><i class="fa-solid fa-list-check"></i></span>
+                            <span class="truncate">Manajemen Tugas</span>
+                            <span class="hris-nav-dot"></span>
                         </button>
-
-                        <button type="button" onclick="handleLogout()" title="Keluar" class="p-2 sm:px-3 sm:py-2 bg-red-500/80 hover:bg-red-600 text-white text-xs sm:text-sm font-medium rounded-lg transition flex items-center">
-                            <i class="fa-solid fa-arrow-right-from-bracket"></i><span class="hidden sm:inline sm:ml-2">Keluar</span>
+                        <button type="button" onclick="switchTab('gaji')" id="tab-gaji" class="hris-nav-item" aria-current="false">
+                            <span class="hris-nav-icon"><i class="fa-solid fa-wallet"></i></span>
+                            <span class="truncate">Hitung Gaji</span>
+                            <span class="hris-nav-dot"></span>
                         </button>
                     </div>
                 </div>
-            </div>
 
-            <!-- Tabs Navigasi (Urutan: Penilaian Kinerja, Manajemen Tugas, Hitung Gaji) -->
-            <div class="flex max-w-7xl mx-auto bg-blue-700 mt-1 overflow-x-auto no-scrollbar">
-                <button type="button" onclick="switchTab('penilaian')" id="tab-penilaian" class="flex-1 px-4 py-3 text-white font-bold border-b-4 border-white whitespace-nowrap text-sm transition-all text-center">Penilaian Kinerja</button>
-                <button type="button" onclick="switchTab('tugas')" id="tab-tugas" class="flex-1 px-4 py-3 text-blue-200 font-medium border-b-4 border-transparent hover:text-white whitespace-nowrap text-sm transition-all text-center">Manajemen Tugas</button>
-                <button type="button" onclick="switchTab('gaji')" id="tab-gaji" class="flex-1 px-4 py-3 text-blue-200 font-medium border-b-4 border-transparent hover:text-white whitespace-nowrap text-sm transition-all text-center">Hitung Gaji</button>
+                <div>
+                    <p class="px-3 mb-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Pengelolaan</p>
+                    <div class="space-y-1.5">
+                        <button type="button" onclick="closeSidebar(); openKaryawanModal('add')" title="Tambah Karyawan" class="hris-nav-item">
+                            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 inline-flex items-center justify-center text-sm shrink-0">
+                                <i class="fa-solid fa-user-plus"></i>
+                            </span>
+                            <span class="truncate">Karyawan</span>
+                        </button>
+                        <button type="button" onclick="closeSidebar(); openHolidaysModal()" title="Kelola Hari Libur" class="hris-nav-item">
+                            <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 inline-flex items-center justify-center text-sm shrink-0">
+                                <i class="fa-solid fa-calendar-days"></i>
+                            </span>
+                            <span class="truncate">Hari Libur</span>
+                        </button>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Footer Profil Pengguna & Keluar -->
+            <div class="p-3 border-t border-slate-100 bg-slate-50/70 pb-safe shrink-0">
+                <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm space-y-2.5">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div id="userAvatarInitials" class="w-9 h-9 rounded-full bg-gradient-to-br from-slate-700 to-slate-900 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">HR</div>
+                        <div class="min-w-0 flex-1">
+                            <p id="userInfo" class="text-xs font-bold text-slate-800 leading-snug break-words">-</p>
+                            <p id="userRoleBadge" class="text-[10px] font-semibold text-blue-600 uppercase tracking-wider leading-tight mt-0.5"></p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeSidebar(); handleLogout()" title="Keluar" class="w-full py-2 px-3 rounded-xl bg-slate-50 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 text-xs font-bold transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-arrow-right-from-bracket text-[11px]"></i>
+                        <span>Keluar Aplikasi</span>
+                    </button>
+                </div>
             </div>
-        </nav>
+        </aside>
+
+        <!-- HEADER ATAS RAMPING -->
+        <header class="shrink-0 bg-white/90 backdrop-blur-md border-b border-slate-200/80 pt-safe z-20 lg:col-start-2 lg:row-start-1">
+            <div class="h-14 px-4 lg:px-6 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button type="button" onclick="toggleSidebar()" aria-label="Buka menu navigasi" class="lg:hidden w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 flex items-center justify-center transition shrink-0">
+                        <i class="fa-solid fa-bars text-sm"></i>
+                    </button>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h1 id="activePageTitle" class="text-sm sm:text-base font-extrabold text-slate-800 truncate tracking-tight">Penilaian Kinerja</h1>
+                            <span id="mobileBrandName" class="lg:hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/70 shrink-0">HRIS VIP</span>
+                        </div>
+                        <p id="activePageSubtitle" class="hidden sm:block text-[11px] font-medium text-slate-500 truncate">Pantau tugas terjadwal &amp; laporan pekerjaan belum terdaftar</p>
+                    </div>
+                </div>
+                <div class="hidden sm:flex items-center gap-2 shrink-0">
+                    <span id="headerDatePill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-semibold text-slate-600 whitespace-nowrap"></span>
+                </div>
+            </div>
+        </header>
 
         <!-- AREA KONTEN SCROLLABLE -->
-        <div class="flex-1 overflow-y-auto relative">
+        <div id="mainScrollArea" class="flex-1 min-h-0 min-w-0 overflow-y-auto hris-scroll relative lg:col-start-2 lg:row-start-2">
 
             <!-- =============================== -->
             <!-- HALAMAN 1: PENILAIAN KINERJA    -->
             <!-- =============================== -->
             <div id="penilaian-view" class="min-h-full flex flex-col">
-                <div class="max-w-4xl mx-auto w-full flex flex-col h-full relative pb-20">
+                <div class="max-w-6xl mx-auto w-full flex flex-col h-full relative pb-20 lg:px-6 lg:pt-5">
 
                     <!-- Filter Karyawan & Rentang Tanggal -->
-                    <div class="px-4 py-4 bg-white border-b border-slate-200 shadow-sm sticky top-0 z-30 space-y-3">
+                    <div class="px-4 py-4 bg-white/95 backdrop-blur-md border-b lg:border border-slate-200/80 lg:rounded-2xl shadow-sm sticky top-0 lg:static z-20 space-y-3">
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label for="eval-employee-select" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 ml-1">Karyawan (PIC)</label>
@@ -275,9 +341,9 @@
             <!-- HALAMAN 2: MANAJEMEN TUGAS      -->
             <!-- =============================== -->
             <div id="tugas-view" class="hidden min-h-full flex flex-col">
-                <div class="max-w-3xl mx-auto w-full flex flex-col h-full relative pb-20">
+                <div class="max-w-5xl mx-auto w-full flex flex-col h-full relative pb-20 lg:px-6 lg:pt-5">
 
-                    <div class="px-4 pb-4 pt-4 bg-white border-b border-slate-200 shadow-sm sticky top-0 z-30">
+                    <div class="px-4 pb-4 pt-4 bg-white/95 backdrop-blur-md border-b lg:border border-slate-200/80 lg:rounded-2xl shadow-sm sticky top-0 lg:static z-20">
                         <label for="employee-select" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 ml-1">Pilih Karyawan (PIC)</label>
                         <div class="relative">
                             <select id="employee-select" class="w-full pl-4 pr-10 py-3.5 bg-slate-50 text-slate-800 border border-slate-200 rounded-xl outline-none appearance-none cursor-pointer text-sm font-bold shadow-sm focus:ring-2 focus:ring-blue-500">
@@ -727,7 +793,7 @@
     <!-- Modul JavaScript (Urutan Dependency Diperhatikan) -->
     <script src="js/config.js?v=20261230"></script>
     <script src="js/utils.js"></script>
-    <script src="js/auth.js?v=20261230-unlisted2"></script>
+    <script src="js/auth.js?v=20261230-sidebar1"></script>
     <script src="js/employees.js?v=20261230"></script>
     <script src="js/holidays.js"></script>
     <script src="js/evaluation.js?v=20261230-unlisted2"></script>
