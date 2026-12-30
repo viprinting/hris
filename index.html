@@ -15,7 +15,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
     <!-- Styles Kustom -->
-    <link rel="stylesheet" href="css/styles.css?v=20261230-sidebar1">
+    <link rel="stylesheet" href="css/styles.css?v=20261230-navsm1">
 </head>
 <body class="text-slate-800 antialiased relative overflow-x-hidden">
 
@@ -74,14 +74,14 @@
         <!-- SIDEBAR NAVIGASI KIRI -->
         <aside id="appSidebar" aria-label="Navigasi utama" class="fixed inset-y-0 left-0 z-50 w-[272px] max-w-[85vw] lg:w-[260px] lg:max-w-none bg-white border-r border-slate-200/80 flex flex-col transform -translate-x-full transition-transform duration-200 ease-out shadow-2xl lg:shadow-none lg:static lg:translate-x-0 lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:h-full">
             <!-- Header Brand Sidebar -->
-            <div class="h-16 px-4 pt-safe flex items-center justify-between border-b border-slate-100 shrink-0">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-600/25 shrink-0">
-                        <i class="fa-solid fa-layer-group text-sm"></i>
+            <div class="h-12 px-3 pt-safe flex items-center justify-between border-b border-slate-100 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-600/25 shrink-0">
+                        <i class="fa-solid fa-layer-group text-xs"></i>
                     </div>
                     <div class="min-w-0">
-                        <div id="brandName" class="font-extrabold text-base text-slate-800 tracking-tight truncate leading-tight">HRIS VIP</div>
-                        <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider leading-tight">Panel Manajemen</div>
+                        <div id="brandName" class="font-extrabold text-sm text-slate-800 tracking-tight truncate leading-tight">HRIS VIP</div>
+                        <div class="text-[9px] font-semibold text-slate-400 uppercase tracking-wider leading-tight">Panel Manajemen</div>
                     </div>
                 </div>
                 <button type="button" onclick="closeSidebar()" aria-label="Tutup menu" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0">
@@ -90,10 +90,10 @@
             </div>
 
             <!-- Menu Navigasi Utama & Pengelolaan -->
-            <nav class="flex-1 overflow-y-auto hris-scroll px-3 py-4 space-y-6">
+            <nav class="flex-1 overflow-y-auto hris-scroll px-2.5 py-2.5 space-y-3">
                 <div>
-                    <p class="px-3 mb-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Menu Utama</p>
-                    <div class="space-y-1.5">
+                    <p class="px-2 mb-1 text-[9.5px] font-bold text-slate-400 uppercase tracking-widest">Menu Utama</p>
+                    <div class="space-y-1">
                         <button type="button" onclick="switchTab('penilaian')" id="tab-penilaian" class="hris-nav-item is-active" aria-current="page">
                             <span class="hris-nav-icon"><i class="fa-solid fa-chart-line"></i></span>
                             <span class="truncate">Penilaian Kinerja</span>
@@ -113,8 +113,8 @@
                 </div>
 
                 <div>
-                    <p class="px-3 mb-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Pengelolaan</p>
-                    <div class="space-y-1.5">
+                    <p class="px-2 mb-1 text-[9.5px] font-bold text-slate-400 uppercase tracking-widest">Pengelolaan</p>
+                    <div class="space-y-1">
                         <button type="button" onclick="switchTab('karyawan')" id="tab-karyawan" class="hris-nav-item" aria-current="false">
                             <span class="hris-nav-icon"><i class="fa-solid fa-users"></i></span>
                             <span class="truncate">Karyawan</span>
@@ -130,17 +130,17 @@
             </nav>
 
             <!-- Footer Profil Pengguna & Keluar -->
-            <div class="p-3 border-t border-slate-100 bg-slate-50/70 pb-safe shrink-0">
-                <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm space-y-2.5">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div id="userAvatarInitials" class="w-9 h-9 rounded-full bg-gradient-to-br from-slate-700 to-slate-900 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">HR</div>
+            <div class="p-2 border-t border-slate-100 bg-slate-50/70 pb-safe shrink-0">
+                <div class="bg-white rounded-xl p-2.5 border border-slate-200/80 shadow-sm space-y-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div id="userAvatarInitials" class="w-7 h-7 rounded-full bg-gradient-to-br from-slate-700 to-slate-900 text-white font-bold text-[10px] flex items-center justify-center shrink-0 shadow-sm">HR</div>
                         <div class="min-w-0 flex-1">
-                            <p id="userInfo" class="text-xs font-bold text-slate-800 leading-snug break-words">-</p>
-                            <p id="userRoleBadge" class="text-[10px] font-semibold text-blue-600 uppercase tracking-wider leading-tight mt-0.5"></p>
+                            <p id="userInfo" class="text-[11px] font-bold text-slate-800 leading-snug break-words">-</p>
+                            <p id="userRoleBadge" class="text-[9px] font-semibold text-blue-600 uppercase tracking-wider leading-tight mt-0.5"></p>
                         </div>
                     </div>
-                    <button type="button" onclick="closeSidebar(); handleLogout()" title="Keluar" class="w-full py-2 px-3 rounded-xl bg-slate-50 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 text-xs font-bold transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-arrow-right-from-bracket text-[11px]"></i>
+                    <button type="button" onclick="closeSidebar(); handleLogout()" title="Keluar" class="w-full py-1.5 px-2.5 rounded-lg bg-slate-50 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 text-[11px] font-bold transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-arrow-right-from-bracket text-[10px]"></i>
                         <span>Keluar Aplikasi</span>
                     </button>
                 </div>
