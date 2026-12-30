@@ -13,6 +13,14 @@ const TAB_META = {
     gaji: {
         title: 'Hitung Gaji',
         subtitle: 'Rekap kehadiran, lembur, potongan & slip gaji karyawan'
+    },
+    karyawan: {
+        title: 'Karyawan',
+        subtitle: 'Tambah, perbarui, dan kelola daftar karyawan aktif'
+    },
+    libur: {
+        title: 'Hari Libur',
+        subtitle: 'Kelola libur nasional, cuti bersama, dan libur khusus selain Minggu'
     }
 };
 
@@ -105,6 +113,16 @@ function switchTab(tab) {
     if (tab === 'gaji' && appState.currentUser) {
         if (typeof handlePayrollTabActivated === 'function') {
             handlePayrollTabActivated();
+        }
+    }
+    if (tab === 'karyawan' && appState.currentUser) {
+        if (typeof handleKaryawanTabActivated === 'function') {
+            handleKaryawanTabActivated();
+        }
+    }
+    if (tab === 'libur' && appState.currentUser) {
+        if (typeof handleHolidaysTabActivated === 'function') {
+            handleHolidaysTabActivated();
         }
     }
     refreshIcons();
@@ -311,7 +329,7 @@ function resetViewsAfterLogout() {
     // Reset Gaji
     const tableBody = document.getElementById('tableBody');
     if (tableBody) {
-        tableBody.innerHTML = '<tr><td colspan="11" class="px-4 py-12 text-center text-slate-500">Pilih periode penggajian untuk memuat data.</td></tr>';
+        tableBody.innerHTML = '<tr><td colspan="3" class="px-4 py-12 text-center text-slate-500">Pilih periode penggajian untuk memuat data.</td></tr>';
     }
     const summaryEl = document.getElementById('summaryTotalGaji');
     if (summaryEl) summaryEl.textContent = 'Rp 0';
@@ -319,12 +337,20 @@ function resetViewsAfterLogout() {
     if (labelPeriode) labelPeriode.textContent = '-';
     document.getElementById('bottomBar')?.classList.add('translate-y-full');
 
-    // Tutup modal yang mungkin masih terbuka
+    // Tutup modal & reset tampilan halaman pengelolaan
     closeTaskModal();
-    closeKaryawanModal();
+    if (typeof resetKaryawanViewAfterLogout === 'function') {
+        resetKaryawanViewAfterLogout();
+    } else if (typeof closeKaryawanModal === 'function') {
+        closeKaryawanModal();
+    }
     closeModalOpsi();
     closeModalHapus();
-    if (typeof closeHolidaysModal === 'function') closeHolidaysModal();
+    if (typeof resetHolidaysViewAfterLogout === 'function') {
+        resetHolidaysViewAfterLogout();
+    } else if (typeof closeHolidaysModal === 'function') {
+        closeHolidaysModal();
+    }
     if (typeof closeDeleteHolidayModal === 'function') closeDeleteHolidayModal();
     const holInfoEl = document.getElementById('payrollHolidayInfo');
     if (holInfoEl) { holInfoEl.classList.add('hidden'); holInfoEl.innerHTML = ''; }

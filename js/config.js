@@ -88,7 +88,7 @@ const supabaseClient = (
     : null;
 
 const ALLOWED_ROLES = ['bendahara', 'hrd', 'owner'];
-const TAB_KEYS = ['penilaian', 'tugas', 'gaji'];
+const TAB_KEYS = ['penilaian', 'tugas', 'gaji', 'karyawan', 'libur'];
 const SESSION_STORAGE_KEY = `hris_session_${ACTIVE_PROJECT.id}`;
 
 const HARI_OPTIONS = [

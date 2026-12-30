@@ -384,10 +384,10 @@ function syncCheckAllState() {
 }
 
 function buildSalaryInput(row, field, type, extraCls, placeholder, value) {
-    const baseInputCls = 'table-input w-full px-2 py-1 border rounded outline-none transition tabular-nums';
+    const baseInputCls = 'table-input w-full border rounded-md outline-none transition tabular-nums';
     const stateCls = row.isLocked
         ? 'border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed'
-        : 'border-slate-300 focus:ring-1 focus:ring-blue-500 bg-white placeholder-slate-300';
+        : 'border-slate-300 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 bg-white placeholder-slate-300';
     const numericAttrs = type === 'number' ? 'type="number" min="0"' : 'type="text" inputmode="numeric"';
 
     return `<input ${numericAttrs} placeholder="${escapeAttr(placeholder)}" data-id="${escapeAttr(row.noid)}" data-field="${field}" value="${escapeAttr(value)}" class="${baseInputCls} ${stateCls} ${extraCls}" ${row.isLocked ? 'disabled' : ''}>`;
@@ -399,59 +399,103 @@ function renderTable() {
 
     const rows = Object.values(appState.currentData);
     if (rows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="11" class="px-4 py-12 text-center text-slate-500">Tidak ada data karyawan aktif.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-12 text-center text-slate-500">Tidak ada data karyawan aktif.</td></tr>';
         updateTotalGajiKeseluruhan();
         return;
     }
 
-    rows.forEach(row => {
+    rows.forEach((row, idx) => {
         const safeNoid = escapeAttr(row.noid);
         const safeNama = escapeHtml(row.nama);
 
         const badge = row.isLocked
-            ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-700 mt-1 border border-green-200">Terbit</span>'
+            ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-700 border border-green-200 leading-none">Terbit</span>'
             : row.isDraft
-            ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-700 mt-1 border border-amber-200">Draft</span>'
+            ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-700 border border-amber-200 leading-none">Draft</span>'
             : '';
 
         const lemburFormatted = row.lembur !== '' ? formatRp(row.lembur) : '';
         const bonusFormatted = row.bonus !== '' ? formatRp(row.bonus) : '';
         const bonusPlaceholder = formatRp(row.bonusKehadiranBase);
-        const totalColor = row.isLocked ? 'text-slate-500' : 'text-blue-700';
+        const totalColor = row.isLocked ? 'text-slate-600' : 'text-blue-700';
+        const totalCardCls = row.isLocked
+            ? 'bg-slate-100 border-slate-200 text-slate-600'
+            : 'bg-blue-50 border-blue-200/80 text-blue-700';
+        const totalLabelCls = row.isLocked ? 'text-slate-500' : 'text-blue-600';
+        const rowBg = idx % 2 === 1 ? 'bg-slate-50/45' : 'bg-white';
+
+        const dNumCls = 'px-1.5 xl:px-2 h-[30px] text-xs xl:text-[13px] text-center';
+        const dMoneyCls = 'px-1.5 xl:px-2 h-[30px] text-xs xl:text-[13px] text-right';
+        const dReadCls = 'h-[30px] flex items-center justify-end px-1.5 xl:px-2 rounded-md border text-xs xl:text-[13px] font-medium tabular-nums whitespace-nowrap';
+        const dMicroLbl = 'block text-[10px] font-semibold uppercase tracking-wide text-slate-400 mb-0.5 leading-none truncate';
+        const mInputCls = 'px-2.5 h-9 text-base';
 
         const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50 transition cursor-pointer md:cursor-auto border-b border-slate-100 md:border-none';
+        tr.className = `${rowBg} hover:bg-blue-50/35 transition cursor-pointer md:cursor-auto border-b border-slate-200`;
         tr.onclick = () => {
             if (window.innerWidth < 768) toggleAccordion(String(row.noid));
         };
 
         tr.innerHTML = `
-            <td class="px-3 py-3 text-center border-b border-slate-100 md:border-none" onclick="event.stopPropagation()">
+            <td class="px-2.5 sm:px-3 py-3 text-center align-middle w-10" onclick="event.stopPropagation()">
                 <input type="checkbox" onchange="syncCheckAllState()" class="row-checkbox w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer disabled:opacity-50" value="${safeNoid}" ${row.isLocked ? 'disabled' : ''}>
             </td>
-            <td class="px-3 py-3 text-slate-700 tabular-nums whitespace-nowrap">${escapeHtml(row.noid)}</td>
-            <td class="px-3 py-3">
-                <div class="flex justify-between items-center">
-                    <div>
-                        <div class="font-medium text-slate-900">${safeNama}</div>
-                        ${badge}
+            <td class="px-2.5 sm:px-3 py-3 align-middle">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="font-semibold text-slate-900 leading-snug break-words">${safeNama}</div>
+                        <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                            <span class="text-[11px] font-medium text-slate-500 tabular-nums whitespace-nowrap">ID: ${escapeHtml(row.noid)}</span>
+                            ${badge}
+                        </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button type="button" onclick="event.stopPropagation(); openModalOpsi('${safeNoid}')" class="text-slate-500 hover:bg-slate-200 hover:text-slate-800 p-1.5 rounded-lg transition" title="Opsi" aria-label="Opsi karyawan ${escapeAttr(row.nama)}">
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="event.stopPropagation(); openModalOpsi('${safeNoid}')" class="text-slate-400 hover:bg-slate-200 hover:text-slate-800 p-1.5 rounded-lg transition" title="Opsi" aria-label="Opsi karyawan ${escapeAttr(row.nama)}">
                             <i class="fa-solid fa-ellipsis-vertical"></i>
                         </button>
                         <svg id="chevron-${safeNoid}" class="chevron-icon w-5 h-5 text-slate-400 md:hidden transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
                     </div>
                 </div>
             </td>
-            <td class="hidden md:table-cell px-2 py-3">${buildSalaryInput(row, 'kehadiran', 'number', 'text-center', '-', row.kehadiran)}</td>
-            <td class="hidden md:table-cell px-2 py-3">${buildSalaryInput(row, 'absen', 'number', 'text-center', '-', row.absen)}</td>
-            <td class="hidden md:table-cell px-3 py-3 text-right whitespace-nowrap"><span class="block text-right text-slate-700 py-1 font-medium tabular-nums whitespace-nowrap">Rp ${formatRp(row.gajiPokok)}</span></td>
-            <td class="hidden md:table-cell px-2 py-3">${buildSalaryInput(row, 'lembur', 'text', 'text-right', '-', lemburFormatted)}</td>
-            <td class="hidden md:table-cell px-2 py-3">${buildSalaryInput(row, 'bonus', 'text', 'text-right', bonusPlaceholder, bonusFormatted)}</td>
-            <td class="hidden md:table-cell px-3 py-3 text-right whitespace-nowrap"><span class="block text-right text-slate-700 py-1 font-medium tabular-nums whitespace-nowrap potongan-base-label-${safeNoid}">Rp ${formatRp(row.potonganBase)}</span></td>
-            <td class="hidden md:table-cell px-3 py-3 text-right whitespace-nowrap"><span class="block text-right text-red-600 font-medium py-1 tabular-nums whitespace-nowrap total-potongan-label-${safeNoid}">Rp ${formatRp(row.totalPotongan)}</span></td>
-            <td class="hidden md:table-cell px-4 py-3 text-right font-bold tabular-nums whitespace-nowrap ${totalColor} total-label-${safeNoid}">Rp ${formatRp(row.totalGaji)}</td>
+            <td class="hidden md:table-cell px-2 xl:px-3.5 py-2.5 align-middle">
+                <div class="grid grid-cols-4 gap-x-2 gap-y-1.5">
+                    <div class="min-w-0">
+                        <span class="${dMicroLbl} text-center">Hadir</span>
+                        ${buildSalaryInput(row, 'kehadiran', 'number', dNumCls, '-', row.kehadiran)}
+                    </div>
+                    <div class="min-w-0">
+                        <span class="${dMicroLbl} text-center">Absen</span>
+                        ${buildSalaryInput(row, 'absen', 'number', dNumCls, '-', row.absen)}
+                    </div>
+                    <div class="min-w-0">
+                        <span class="${dMicroLbl} text-right">Gaji Pokok</span>
+                        <div class="${dReadCls} bg-slate-50 border-slate-200/80 text-slate-700">Rp ${formatRp(row.gajiPokok)}</div>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="${dMicroLbl} text-right">Lembur</span>
+                        ${buildSalaryInput(row, 'lembur', 'text', dMoneyCls, '-', lemburFormatted)}
+                    </div>
+
+                    <div class="col-span-4 border-t border-dashed border-slate-200/80"></div>
+
+                    <div class="min-w-0">
+                        <span class="${dMicroLbl} text-right">Bonus</span>
+                        ${buildSalaryInput(row, 'bonus', 'text', dMoneyCls, bonusPlaceholder, bonusFormatted)}
+                    </div>
+                    <div class="min-w-0">
+                        <span class="${dMicroLbl} text-right">Pot. Base</span>
+                        <div class="${dReadCls} bg-slate-50 border-slate-200/80 text-slate-600 potongan-base-label-${safeNoid}">Rp ${formatRp(row.potonganBase)}</div>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="${dMicroLbl} text-right text-rose-500">Total Pot.</span>
+                        <div class="${dReadCls} bg-rose-50/70 border-rose-100 text-red-600 total-potongan-label-${safeNoid}">Rp ${formatRp(row.totalPotongan)}</div>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="block text-[10px] font-bold uppercase tracking-wide mb-0.5 leading-none truncate text-right ${totalLabelCls}">Total Gaji</span>
+                        <div class="${dReadCls} font-bold ${totalCardCls} total-label-${safeNoid}">Rp ${formatRp(row.totalGaji)}</div>
+                    </div>
+                </div>
+            </td>
         `;
         tbody.appendChild(tr);
 
@@ -459,39 +503,39 @@ function renderTable() {
         trDetail.id = `detail-${row.noid}`;
         trDetail.className = 'detail-row hidden md:hidden bg-slate-100/60 shadow-inner border-b border-slate-200';
         trDetail.innerHTML = `
-            <td colspan="11" class="px-4 py-4">
+            <td colspan="3" class="px-4 py-4">
                 <div class="flex flex-col gap-3">
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-medium text-slate-500 mb-1">Hadir</label>
-                            ${buildSalaryInput(row, 'kehadiran', 'number', '', '-', row.kehadiran)}
+                            ${buildSalaryInput(row, 'kehadiran', 'number', mInputCls, '-', row.kehadiran)}
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-slate-500 mb-1">Absen/Izin</label>
-                            ${buildSalaryInput(row, 'absen', 'number', '', '-', row.absen)}
+                            ${buildSalaryInput(row, 'absen', 'number', mInputCls, '-', row.absen)}
                         </div>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-500 mb-1">Gaji Pokok</label>
-                        <div class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded text-slate-700 font-medium text-sm tabular-nums whitespace-nowrap">Rp ${formatRp(row.gajiPokok)}</div>
+                        <div class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-slate-700 font-medium text-sm tabular-nums whitespace-nowrap">Rp ${formatRp(row.gajiPokok)}</div>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-500 mb-1">Lembur (Rp)</label>
-                        ${buildSalaryInput(row, 'lembur', 'text', '', '-', lemburFormatted)}
+                        ${buildSalaryInput(row, 'lembur', 'text', mInputCls, '-', lemburFormatted)}
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-medium text-slate-500 mb-1">Bonus (Rp)</label>
-                            ${buildSalaryInput(row, 'bonus', 'text', '', bonusPlaceholder, bonusFormatted)}
+                            ${buildSalaryInput(row, 'bonus', 'text', mInputCls, bonusPlaceholder, bonusFormatted)}
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-slate-500 mb-1">Pot. Base</label>
-                            <div class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded text-slate-700 font-medium text-sm tabular-nums whitespace-nowrap potongan-base-label-${safeNoid}">Rp ${formatRp(row.potonganBase)}</div>
+                            <div class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-slate-700 font-medium text-sm tabular-nums whitespace-nowrap potongan-base-label-${safeNoid}">Rp ${formatRp(row.potonganBase)}</div>
                         </div>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-500 mb-1">Total Potongan</label>
-                        <div class="px-2 py-1.5 bg-red-50 border border-red-100 rounded text-red-600 font-medium text-sm tabular-nums whitespace-nowrap total-potongan-label-${safeNoid}">Rp ${formatRp(row.totalPotongan)}</div>
+                        <div class="px-2.5 py-1.5 bg-red-50 border border-red-100 rounded-md text-red-600 font-medium text-sm tabular-nums whitespace-nowrap total-potongan-label-${safeNoid}">Rp ${formatRp(row.totalPotongan)}</div>
                     </div>
                     <div class="flex justify-between items-center mt-2 pt-3 border-t border-slate-200">
                         <span class="text-sm font-semibold text-slate-700">Total Gaji:</span>
@@ -508,7 +552,6 @@ function renderTable() {
     });
     updateTotalGajiKeseluruhan();
 }
-
 function updateTotalGajiKeseluruhan() {
     const total = Object.values(appState.currentData).reduce((sum, row) => sum + (Number(row.totalGaji) || 0), 0);
     const summaryEl = document.getElementById('summaryTotalGaji');

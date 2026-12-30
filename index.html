@@ -115,17 +115,15 @@
                 <div>
                     <p class="px-3 mb-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Pengelolaan</p>
                     <div class="space-y-1.5">
-                        <button type="button" onclick="closeSidebar(); openKaryawanModal('add')" title="Tambah Karyawan" class="hris-nav-item">
-                            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 inline-flex items-center justify-center text-sm shrink-0">
-                                <i class="fa-solid fa-user-plus"></i>
-                            </span>
+                        <button type="button" onclick="switchTab('karyawan')" id="tab-karyawan" class="hris-nav-item" aria-current="false">
+                            <span class="hris-nav-icon"><i class="fa-solid fa-users"></i></span>
                             <span class="truncate">Karyawan</span>
+                            <span class="hris-nav-dot"></span>
                         </button>
-                        <button type="button" onclick="closeSidebar(); openHolidaysModal()" title="Kelola Hari Libur" class="hris-nav-item">
-                            <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 inline-flex items-center justify-center text-sm shrink-0">
-                                <i class="fa-solid fa-calendar-days"></i>
-                            </span>
+                        <button type="button" onclick="switchTab('libur')" id="tab-libur" class="hris-nav-item" aria-current="false">
+                            <span class="hris-nav-icon"><i class="fa-solid fa-calendar-days"></i></span>
                             <span class="truncate">Hari Libur</span>
+                            <span class="hris-nav-dot"></span>
                         </button>
                     </div>
                 </div>
@@ -433,27 +431,19 @@
                             <span class="mt-3 text-slate-600 font-medium text-sm">Memuat Data...</span>
                         </div>
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
+                            <table class="w-full table-auto md:table-fixed text-left border-collapse">
                                 <thead>
-                                    <tr class="bg-slate-100 text-slate-600 text-sm border-b border-slate-200">
-                                        <th class="px-3 py-3 font-semibold w-10 text-center">
+                                    <tr class="bg-slate-100 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                        <th class="px-2.5 sm:px-3 py-3 font-semibold w-10 text-center">
                                             <input type="checkbox" id="checkAll" onchange="toggleCheckAll(this)" class="w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500 cursor-pointer" aria-label="Pilih semua karyawan">
                                         </th>
-                                        <th class="px-3 py-3 font-semibold w-16 whitespace-nowrap">NoID</th>
-                                        <th class="px-3 py-3 font-semibold min-w-[175px] whitespace-nowrap">Nama</th>
-                                        <th class="hidden md:table-cell px-2 py-3 font-semibold w-[72px] text-center whitespace-nowrap">Hadir</th>
-                                        <th class="hidden md:table-cell px-2 py-3 font-semibold w-[72px] text-center whitespace-nowrap">Absen</th>
-                                        <th class="hidden md:table-cell px-3 py-3 font-semibold min-w-[124px] text-right whitespace-nowrap">Gaji Pokok</th>
-                                        <th class="hidden md:table-cell px-4 py-3 font-semibold min-w-[112px] text-right whitespace-nowrap">Lembur</th>
-                                        <th class="hidden md:table-cell px-4 py-3 font-semibold min-w-[112px] text-right whitespace-nowrap">Bonus</th>
-                                        <th class="hidden md:table-cell px-3 py-3 font-semibold min-w-[110px] text-right whitespace-nowrap">Pot. Base</th>
-                                        <th class="hidden md:table-cell px-3 py-3 font-semibold min-w-[110px] text-right whitespace-nowrap">Total Pot.</th>
-                                        <th class="hidden md:table-cell px-4 py-3 font-semibold min-w-[132px] text-right whitespace-nowrap text-blue-700">Total Gaji</th>
+                                        <th class="px-2.5 sm:px-3 py-3 font-semibold md:w-[190px] xl:w-[235px]">Karyawan</th>
+                                        <th class="hidden md:table-cell px-2 xl:px-3.5 py-3 font-semibold">Kehadiran &amp; Komponen Gaji</th>
                                     </tr>
                                 </thead>
-                                <tbody id="tableBody" class="divide-y divide-slate-100 text-sm">
+                                <tbody id="tableBody" class="text-sm">
                                     <tr>
-                                        <td colspan="11" class="px-4 py-12 text-center text-slate-500">
+                                        <td colspan="3" class="px-4 py-12 text-center text-slate-500">
                                             Pilih periode penggajian untuk memuat data.
                                         </td>
                                     </tr>
@@ -484,6 +474,189 @@
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- HALAMAN KARYAWAN -->
+            <div id="karyawan-view" class="hidden w-full p-4 sm:p-6 space-y-6 pb-10">
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-5 sm:px-6 py-4 border-b border-slate-100">
+                        <h2 id="karyawanFormTitle" class="text-base sm:text-lg font-bold text-slate-800">Tambah Data Karyawan</h2>
+                        <button type="button" id="btnCancelEditKaryawan" onclick="cancelKaryawanForm()" class="hidden text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline">Batal Edit</button>
+                    </div>
+                    <form id="formKaryawan" onsubmit="submitKaryawanForm(event)" class="p-5 sm:p-6" autocomplete="off">
+                        <input type="hidden" id="karyawanFormMode" value="add">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="col-span-1 md:col-span-2">
+                                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Informasi Akun</h3>
+                            </div>
+                            <div>
+                                <label for="empCode" class="block text-sm font-medium text-slate-700 mb-1">Kode Karyawan (Unik) *</label>
+                                <input type="text" id="empCode" name="code" required readonly class="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-100 text-slate-500 text-base sm:text-sm cursor-not-allowed outline-none">
+                            </div>
+                            <div>
+                                <label for="empName" class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap *</label>
+                                <input type="text" id="empName" name="name" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div>
+                                <label for="empUsername" class="block text-sm font-medium text-slate-700 mb-1">Username</label>
+                                <input type="text" id="empUsername" name="username" autocomplete="off" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div>
+                                <label for="empPassword" class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                                <div class="relative">
+                                    <input type="password" id="empPassword" name="password" autocomplete="new-password" class="w-full pl-3 pr-10 py-2 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <button type="button" onclick="togglePasswordVisibility('empPassword', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600" aria-label="Tampilkan atau sembunyikan password karyawan">
+                                        <i class="fa-regular fa-eye text-sm"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="empPosition" class="block text-sm font-medium text-slate-700 mb-1">Jabatan *</label>
+                                <input type="text" id="empPosition" name="position" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Contoh: Staff, HRD">
+                            </div>
+                            <div>
+                                <label for="empStartDate" class="block text-sm font-medium text-slate-700 mb-1">Tanggal Mulai</label>
+                                <input type="date" id="empStartDate" name="start_date" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div class="col-span-1 md:col-span-2 mt-3">
+                                <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Ketentuan Kerja &amp; Gaji</h3>
+                            </div>
+                            <div>
+                                <label for="empWorkingHours" class="block text-sm font-medium text-slate-700 mb-1">Jam Kerja/Hari</label>
+                                <input type="number" id="empWorkingHours" name="working_hours" value="8" min="1" max="24" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label for="empCheckIn" class="block text-sm font-medium text-slate-700 mb-1">Target Check In</label>
+                                    <input type="time" id="empCheckIn" name="check_in_target" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                </div>
+                                <div>
+                                    <label for="empCheckOut" class="block text-sm font-medium text-slate-700 mb-1">Target Check Out</label>
+                                    <input type="time" id="empCheckOut" name="check_out_target" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="empBaseSalary" class="block text-sm font-medium text-slate-700 mb-1">Gaji Pokok</label>
+                                <input type="text" inputmode="numeric" id="empBaseSalary" name="base_salary" onfocus="setInitialCurrencyVal(event)" oninput="formatInputCurrency(event)" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div>
+                                <label for="empAttendanceBonus" class="block text-sm font-medium text-slate-700 mb-1">Bonus Kehadiran</label>
+                                <input type="text" inputmode="numeric" id="empAttendanceBonus" name="attendance_bonus" onfocus="setInitialCurrencyVal(event)" oninput="formatInputCurrency(event)" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div>
+                                <label for="empDeduction" class="block text-sm font-medium text-slate-700 mb-1">Potongan per Absen</label>
+                                <input type="text" inputmode="numeric" id="empDeduction" name="deduction" onfocus="setInitialCurrencyVal(event)" oninput="formatInputCurrency(event)" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                        </div>
+
+                        <div id="editAdminConfirmBox" class="hidden mt-6 p-4 bg-amber-50 border border-amber-200 rounded-xl">
+                            <label for="editAdminPassword" class="block text-sm font-bold text-amber-800 mb-1">Konfirmasi Password Anda</label>
+                            <p class="text-xs text-amber-700 mb-3">Masukkan password akun Anda untuk menyetujui perubahan ini.</p>
+                            <input type="text" name="dummy_username" style="display:none;" aria-hidden="true" autocomplete="username">
+                            <input type="password" id="editAdminPassword" autocomplete="new-password" class="w-full px-3 py-2 border border-amber-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-amber-500 outline-none" placeholder="Masukkan password Anda">
+                        </div>
+
+                        <div class="mt-6 flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-4">
+                            <button type="button" id="btnCancelKaryawanBottom" onclick="cancelKaryawanForm()" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-medium rounded-lg transition">Reset Form</button>
+                            <button type="submit" id="btnSubmitKaryawan" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition flex items-center">Simpan Karyawan</button>
+                        </div>
+                    </form>
+                </section>
+
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="text-sm sm:text-base font-bold text-slate-800">Daftar Karyawan Aktif</h3>
+                            <span id="karyawanCountBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700">0 karyawan</span>
+                        </div>
+                        <div class="flex items-center gap-2 w-full sm:w-auto">
+                            <div class="relative flex-1 sm:w-64">
+                                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                <input type="text" id="karyawanSearchInput" oninput="renderKaryawanList()" placeholder="Cari nama, ID, jabatan..." class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-base sm:text-xs focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none" aria-label="Cari karyawan">
+                            </div>
+                            <button type="button" onclick="loadAllEmployees(true)" class="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition shrink-0" title="Muat ulang daftar karyawan">
+                                <i class="fa-solid fa-rotate-right text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="karyawanEmpty" class="hidden py-10 px-4 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl">
+                        <i class="fa-regular fa-user text-3xl text-slate-300 mb-2"></i>
+                        <p id="karyawanEmptyTitle" class="text-sm font-semibold text-slate-600">Belum ada karyawan aktif</p>
+                        <p id="karyawanEmptySubtitle" class="text-xs text-slate-400 mt-0.5">Gunakan formulir di atas untuk menambahkan karyawan pertama.</p>
+                    </div>
+
+                    <div id="karyawanListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                </section>
+            </div>
+
+            <!-- HALAMAN HARI LIBUR -->
+            <div id="libur-view" class="hidden w-full p-4 sm:p-6 space-y-6 pb-10">
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+                    <form id="formHoliday" onsubmit="submitHolidayForm(event)" class="space-y-4 scroll-mt-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <h2 id="holidayFormTitle" class="text-xs font-bold text-slate-600 uppercase tracking-wider">Tambah Hari Libur Baru</h2>
+                            <button type="button" id="btnCancelEditHoliday" onclick="resetHolidayForm()" class="hidden text-xs font-semibold text-blue-600 hover:text-blue-700 underline">Batal Edit</button>
+                        </div>
+
+                        <input type="hidden" id="holidayId" value="">
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="holidayStartDate" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Mulai <span class="text-rose-500">*</span></label>
+                                <input type="date" id="holidayStartDate" required onchange="handleHolidayStartDateChange()" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div>
+                                <label for="holidayEndDate" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Selesai <span class="text-rose-500">*</span></label>
+                                <input type="date" id="holidayEndDate" required onchange="updateHolidayPreview()" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="holidayDescription" class="block text-xs font-semibold text-slate-700 mb-1">Keterangan (Opsional)</label>
+                            <input type="text" id="holidayDescription" maxlength="150" placeholder="Contoh: Libur / Cuti Bersama, Idulfitri, Libur Toko" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+
+                        <div id="holidayRangePreview" class="hidden text-xs rounded-lg px-3 py-2 border"></div>
+
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                            <span class="text-[11px] text-slate-500">Hari Minggu otomatis libur dan tidak dihitung ganda.</span>
+                            <button type="submit" id="btnSubmitHoliday" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition shadow-sm flex items-center justify-center gap-2 shrink-0">
+                                <i class="fa-solid fa-plus"></i> Simpan Hari Libur
+                            </button>
+                        </div>
+                    </form>
+                </section>
+
+                <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 class="text-sm sm:text-base font-bold text-slate-800">Daftar Hari Libur</h3>
+                            <span id="holidaySummaryBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700">0 hari efektif</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <select id="holidayYearFilter" onchange="renderHolidayList()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-base sm:text-xs font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500" aria-label="Filter tahun hari libur">
+                                <option value="all">Semua Tahun</option>
+                            </select>
+                            <button type="button" onclick="loadHolidays(true, false)" class="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Muat ulang data">
+                                <i class="fa-solid fa-rotate-right text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="holidayLoading" class="hidden py-10 flex flex-col items-center justify-center text-slate-500">
+                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-2"></div>
+                        <span class="text-xs font-medium">Memuat daftar hari libur...</span>
+                    </div>
+
+                    <div id="holidayEmpty" class="hidden py-10 px-4 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl">
+                        <i class="fa-regular fa-calendar-xmark text-3xl text-slate-300 mb-2"></i>
+                        <p class="text-sm font-semibold text-slate-600">Belum ada hari libur tambahan</p>
+                        <p class="text-xs text-slate-400 mt-0.5">Gunakan formulir di atas untuk menambahkan tanggal libur selain hari Minggu.</p>
+                    </div>
+
+                    <div id="holidayListContainer" class="space-y-2.5"></div>
+                </section>
             </div>
 
         </div> <!-- End Scrollable Area -->
@@ -573,94 +746,6 @@
         </div>
     </div>
 
-    <!-- MODAL UNIFIED TAMBAH / EDIT KARYAWAN -->
-    <div id="modalKaryawan" class="fixed inset-0 bg-slate-900/50 hidden z-[55] flex items-start justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-xl shadow-lg w-full max-w-2xl mt-8 mb-8 relative">
-            <div class="flex justify-between items-center p-6 border-b border-slate-100">
-                <h2 id="modalKaryawanTitle" class="text-xl font-bold text-slate-800">Tambah Data Karyawan</h2>
-                <button type="button" onclick="closeKaryawanModal()" class="text-slate-400 hover:text-slate-600" aria-label="Tutup modal karyawan"><i class="fa-solid fa-times text-xl"></i></button>
-            </div>
-            <form id="formKaryawan" onsubmit="submitKaryawanForm(event)" class="p-6" autocomplete="off">
-                <input type="hidden" id="karyawanFormMode" value="add">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div class="col-span-1 md:col-span-2">
-                        <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">Informasi Akun</h3>
-                    </div>
-                    <div>
-                        <label for="empCode" class="block text-sm font-medium text-slate-700 mb-1">Kode Karyawan (Unik) *</label>
-                        <input type="text" id="empCode" name="code" required readonly class="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-100 text-slate-500 cursor-not-allowed outline-none">
-                    </div>
-                    <div>
-                        <label for="empName" class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap *</label>
-                        <input type="text" id="empName" name="name" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                    </div>
-                    <div>
-                        <label for="empUsername" class="block text-sm font-medium text-slate-700 mb-1">Username</label>
-                        <input type="text" id="empUsername" name="username" autocomplete="off" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                    </div>
-                    <div>
-                        <label for="empPassword" class="block text-sm font-medium text-slate-700 mb-1">Password</label>
-                        <div class="relative">
-                            <input type="password" id="empPassword" name="password" autocomplete="new-password" class="w-full pl-3 pr-10 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                            <button type="button" onclick="togglePasswordVisibility('empPassword', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600" aria-label="Tampilkan atau sembunyikan password karyawan">
-                                <i class="fa-regular fa-eye text-sm"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <div>
-                        <label for="empPosition" class="block text-sm font-medium text-slate-700 mb-1">Jabatan *</label>
-                        <input type="text" id="empPosition" name="position" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Contoh: Staff, HRD">
-                    </div>
-                    <div>
-                        <label for="empStartDate" class="block text-sm font-medium text-slate-700 mb-1">Tanggal Mulai</label>
-                        <input type="date" id="empStartDate" name="start_date" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                    </div>
-                    <div class="col-span-1 md:col-span-2 mt-4">
-                        <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">Ketentuan Kerja &amp; Gaji</h3>
-                    </div>
-                    <div>
-                        <label for="empWorkingHours" class="block text-sm font-medium text-slate-700 mb-1">Jam Kerja/Hari</label>
-                        <input type="number" id="empWorkingHours" name="working_hours" value="8" min="1" max="24" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label for="empCheckIn" class="block text-sm font-medium text-slate-700 mb-1">Target Check In</label>
-                            <input type="time" id="empCheckIn" name="check_in_target" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                        </div>
-                        <div>
-                            <label for="empCheckOut" class="block text-sm font-medium text-slate-700 mb-1">Target Check Out</label>
-                            <input type="time" id="empCheckOut" name="check_out_target" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                        </div>
-                    </div>
-                    <div>
-                        <label for="empBaseSalary" class="block text-sm font-medium text-slate-700 mb-1">Gaji Pokok</label>
-                        <input type="text" inputmode="numeric" id="empBaseSalary" name="base_salary" onfocus="setInitialCurrencyVal(event)" oninput="formatInputCurrency(event)" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                    </div>
-                    <div>
-                        <label for="empAttendanceBonus" class="block text-sm font-medium text-slate-700 mb-1">Bonus Kehadiran</label>
-                        <input type="text" inputmode="numeric" id="empAttendanceBonus" name="attendance_bonus" onfocus="setInitialCurrencyVal(event)" oninput="formatInputCurrency(event)" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                    </div>
-                    <div>
-                        <label for="empDeduction" class="block text-sm font-medium text-slate-700 mb-1">Potongan per Absen</label>
-                        <input type="text" inputmode="numeric" id="empDeduction" name="deduction" onfocus="setInitialCurrencyVal(event)" oninput="formatInputCurrency(event)" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                    </div>
-                </div>
-
-                <div id="editAdminConfirmBox" class="hidden mt-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                    <label for="editAdminPassword" class="block text-sm font-bold text-amber-800 mb-1">Konfirmasi Password Anda</label>
-                    <p class="text-xs text-amber-700 mb-3">Masukkan password akun Anda untuk menyetujui perubahan ini.</p>
-                    <input type="text" name="dummy_username" style="display:none;" aria-hidden="true" autocomplete="username">
-                    <input type="password" id="editAdminPassword" autocomplete="new-password" class="w-full px-3 py-2 border border-amber-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none" placeholder="Masukkan password Anda">
-                </div>
-
-                <div class="mt-8 flex justify-end gap-3 border-t border-slate-100 pt-4">
-                    <button type="button" onclick="closeKaryawanModal()" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium rounded-lg transition">Batal</button>
-                    <button type="submit" id="btnSubmitKaryawan" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition flex items-center">Simpan Karyawan</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <!-- MODAL OPSI (EDIT / HAPUS) -->
     <div id="modalOpsi" class="fixed inset-0 bg-slate-900/50 hidden z-[52] flex items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-lg w-full max-w-sm p-6 relative text-center">
@@ -693,90 +778,6 @@
         </div>
     </div>
 
-    <!-- MODAL KELOLA HARI LIBUR -->
-    <div id="modalHolidays" class="fixed inset-0 bg-slate-900/50 hidden z-[55] flex items-start justify-center p-4 overflow-y-auto" onclick="if (event.target === this) closeHolidaysModal()">
-        <div class="bg-white rounded-xl shadow-lg w-full max-w-3xl mt-6 mb-8 relative overflow-hidden">
-            <div class="flex justify-between items-center p-5 sm:p-6 border-b border-slate-100">
-                <div>
-                    <h2 class="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2">
-                        <i class="fa-solid fa-calendar-days text-blue-600"></i>
-                        Kelola Hari Libur
-                    </h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Libur nasional, cuti bersama, atau libur khusus selain hari Minggu.</p>
-                </div>
-                <button type="button" onclick="closeHolidaysModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700 flex items-center justify-center transition" aria-label="Tutup modal hari libur">
-                    <i class="fa-solid fa-times"></i>
-                </button>
-            </div>
-
-            <div class="p-5 sm:p-6 space-y-6">
-                <form id="formHoliday" onsubmit="submitHolidayForm(event)" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-4">
-                    <div class="flex items-center justify-between">
-                        <h3 id="holidayFormTitle" class="text-xs font-bold text-slate-600 uppercase tracking-wider">Tambah Hari Libur Baru</h3>
-                        <button type="button" id="btnCancelEditHoliday" onclick="resetHolidayForm()" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-700 underline">Batal Edit</button>
-                    </div>
-
-                    <input type="hidden" id="holidayId" value="">
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label for="holidayStartDate" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Mulai <span class="text-rose-500">*</span></label>
-                            <input type="date" id="holidayStartDate" required onchange="handleHolidayStartDateChange()" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                        </div>
-                        <div>
-                            <label for="holidayEndDate" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Selesai <span class="text-rose-500">*</span></label>
-                            <input type="date" id="holidayEndDate" required onchange="updateHolidayPreview()" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label for="holidayDescription" class="block text-xs font-semibold text-slate-700 mb-1">Keterangan (Opsional)</label>
-                        <input type="text" id="holidayDescription" maxlength="150" placeholder="Contoh: Libur / Cuti Bersama, Idulfitri, Libur Toko" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-base sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                    </div>
-
-                    <div id="holidayRangePreview" class="hidden text-xs rounded-lg px-3 py-2 border"></div>
-
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
-                        <span class="text-[11px] text-slate-500">Hari Minggu otomatis libur dan tidak dihitung ganda.</span>
-                        <button type="submit" id="btnSubmitHoliday" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition shadow-sm flex items-center justify-center gap-2 shrink-0">
-                            <i class="fa-solid fa-plus"></i> Simpan Hari Libur
-                        </button>
-                    </div>
-                </form>
-
-                <div class="space-y-3">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <h3 class="text-sm font-bold text-slate-800">Daftar Hari Libur</h3>
-                            <span id="holidaySummaryBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">0 hari efektif</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <select id="holidayYearFilter" onchange="renderHolidayList()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-base sm:text-xs font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500" aria-label="Filter tahun hari libur">
-                                <option value="all">Semua Tahun</option>
-                            </select>
-                            <button type="button" onclick="loadHolidays(true, false)" class="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Muat ulang data">
-                                <i class="fa-solid fa-rotate-right text-xs"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="holidayLoading" class="hidden py-8 flex flex-col items-center justify-center text-slate-500">
-                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-2"></div>
-                        <span class="text-xs font-medium">Memuat daftar hari libur...</span>
-                    </div>
-
-                    <div id="holidayEmpty" class="hidden py-8 px-4 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl">
-                        <i class="fa-regular fa-calendar-xmark text-3xl text-slate-300 mb-2"></i>
-                        <p class="text-sm font-semibold text-slate-600">Belum ada hari libur tambahan</p>
-                        <p class="text-xs text-slate-400 mt-0.5">Gunakan formulir di atas untuk menambahkan tanggal libur selain hari Minggu.</p>
-                    </div>
-
-                    <div id="holidayListContainer" class="space-y-2 max-h-[340px] overflow-y-auto pr-1"></div>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- MODAL KONFIRMASI HAPUS HARI LIBUR -->
     <div id="modalHapusHoliday" class="fixed inset-0 bg-slate-900/60 hidden z-[60] flex items-center justify-center p-4" onclick="if (event.target === this) closeDeleteHolidayModal()">
         <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-6 relative">
@@ -791,14 +792,14 @@
     </div>
 
     <!-- Modul JavaScript (Urutan Dependency Diperhatikan) -->
-    <script src="js/config.js?v=20261230"></script>
+    <script src="js/config.js?v=20261230-pages1"></script>
     <script src="js/utils.js"></script>
-    <script src="js/auth.js?v=20261230-sidebar1"></script>
-    <script src="js/employees.js?v=20261230"></script>
-    <script src="js/holidays.js"></script>
+    <script src="js/auth.js?v=20261230-pay2row1"></script>
+    <script src="js/employees.js?v=20261230-pages1"></script>
+    <script src="js/holidays.js?v=20261230-pages1"></script>
     <script src="js/evaluation.js?v=20261230-unlisted2"></script>
     <script src="js/tasks.js?v=20261230"></script>
-    <script src="js/payroll.js"></script>
+    <script src="js/payroll.js?v=20261230-pay2row1"></script>
     <script src="js/app.js"></script>
 </body>
 </html>

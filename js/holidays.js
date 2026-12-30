@@ -107,11 +107,6 @@ function bindHolidayEscapeKey() {
         const delModal = document.getElementById('modalHapusHoliday');
         if (delModal && !delModal.classList.contains('hidden')) {
             closeDeleteHolidayModal();
-            return;
-        }
-        const mainModal = document.getElementById('modalHolidays');
-        if (mainModal && !mainModal.classList.contains('hidden')) {
-            closeHolidaysModal();
         }
     });
 }
@@ -218,16 +213,30 @@ async function loadHolidays(force = false, silent = false) {
     return await holidayLoadPromise;
 }
 
-async function openHolidaysModal() {
+async function handleHolidaysTabActivated() {
     bindHolidayEscapeKey();
-    resetHolidayForm();
-    toggleModal('modalHolidays', true);
     await loadHolidays(!appState.holidaysLoaded, false);
     refreshIcons();
 }
 
+function resetHolidaysViewAfterLogout() {
+    resetHolidayForm();
+    const listEl = document.getElementById('holidayListContainer');
+    if (listEl) listEl.innerHTML = '';
+    const emptyEl = document.getElementById('holidayEmpty');
+    if (emptyEl) emptyEl.classList.add('hidden');
+    const loadingEl = document.getElementById('holidayLoading');
+    if (loadingEl) loadingEl.classList.add('hidden');
+    const badgeEl = document.getElementById('holidaySummaryBadge');
+    if (badgeEl) badgeEl.textContent = '0 hari efektif';
+}
+
+// Alias kompatibilitas untuk pemanggil lama
+function openHolidaysModal() {
+    switchTab('libur');
+}
+
 function closeHolidaysModal() {
-    toggleModal('modalHolidays', false);
     resetHolidayForm();
 }
 
@@ -492,7 +501,7 @@ function editHoliday(id) {
     document.getElementById('btnSubmitHoliday').innerHTML = '<i class="fa-solid fa-save"></i> Simpan Perubahan';
 
     updateHolidayPreview();
-    document.getElementById('formHoliday')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    document.getElementById('formHoliday')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function openDeleteHolidayModal(id) {
@@ -669,7 +678,7 @@ function renderPayrollHolidayInfo() {
             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">${stats.sundays} Minggu</span>
             ${extraBadge}
         </div>
-        <button type="button" onclick="openHolidaysModal()" class="self-start sm:self-auto text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline flex items-center gap-1 whitespace-nowrap">
+        <button type="button" onclick="switchTab('libur')" class="self-start sm:self-auto text-xs font-semibold text-blue-600 hover:text-blue-700 hover:underline flex items-center gap-1 whitespace-nowrap">
             <i class="fa-solid fa-pen-to-square text-[11px]"></i> Kelola Libur
         </button>
     `;
