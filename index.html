@@ -341,54 +341,98 @@
             <div id="tugas-view" class="hidden min-h-full flex flex-col">
                 <div class="max-w-5xl mx-auto w-full flex flex-col h-full relative pb-20 lg:px-6 lg:pt-5">
 
-                    <div class="px-4 pb-4 pt-4 bg-white/95 backdrop-blur-md border-b lg:border border-slate-200/80 lg:rounded-2xl shadow-sm sticky top-0 lg:static z-20">
-                        <label for="employee-select" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 ml-1">Pilih Karyawan (PIC)</label>
-                        <div class="relative">
-                            <select id="employee-select" class="w-full pl-4 pr-10 py-3.5 bg-slate-50 text-slate-800 border border-slate-200 rounded-xl outline-none appearance-none cursor-pointer text-sm font-bold shadow-sm focus:ring-2 focus:ring-blue-500">
-                                <option value="" disabled selected>Memuat data karyawan...</option>
-                            </select>
-                            <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400">
-                                <i data-lucide="chevron-down" class="w-5 h-5"></i>
+                    <!-- TAMPILAN 1: DAFTAR KARYAWAN + PENCARIAN -->
+                    <div id="tugas-list-view" class="flex flex-col flex-1">
+                        <div class="px-4 pb-4 pt-4 bg-white/95 backdrop-blur-md border-b lg:border border-slate-200/80 lg:rounded-2xl shadow-sm sticky top-0 lg:static z-20">
+                            <div class="flex items-center justify-between gap-2 mb-1.5 ml-1">
+                                <label for="tugas-employee-search" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">Cari Karyawan (PIC)</label>
+                                <span id="tugas-employee-count" class="bg-slate-100 text-slate-600 text-[10px] font-black px-2 py-0.5 rounded-md tracking-wider whitespace-nowrap">0 KARYAWAN</span>
+                            </div>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                    <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                                </div>
+                                <input type="text" id="tugas-employee-search" autocomplete="off" placeholder="Cari nama, ID, atau jabatan karyawan..." class="w-full pl-10 pr-10 py-3 bg-slate-50 text-slate-800 border border-slate-200 rounded-xl outline-none text-sm font-semibold placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                                <button type="button" id="tugas-search-clear" aria-label="Bersihkan pencarian" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition cursor-pointer">
+                                    <i class="fa-solid fa-circle-xmark text-base"></i>
+                                </button>
                             </div>
                         </div>
+
+                        <main class="flex-1 px-4 py-5 safe-pb">
+                            <div class="mb-4 px-1">
+                                <h3 class="text-sm font-extrabold text-slate-800 tracking-tight">Daftar Karyawan</h3>
+                                <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">Klik nama karyawan untuk melihat atau mengatur daftar tugasnya.</p>
+                            </div>
+
+                            <div id="tugas-employee-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+                            <div id="tugas-employee-empty" class="hidden flex flex-col items-center justify-center py-12 px-4 text-center bg-white rounded-2xl border border-slate-200 border-dashed mt-2">
+                                <div class="w-14 h-14 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center mb-3 text-2xl">
+                                    <i class="fa-solid fa-user-slash"></i>
+                                </div>
+                                <h4 id="tugas-employee-empty-title" class="font-bold text-slate-700 text-sm mb-1">Karyawan Tidak Ditemukan</h4>
+                                <p id="tugas-employee-empty-desc" class="text-[11px] text-slate-500 max-w-[260px] leading-relaxed">Coba ubah kata kunci pencarian.</p>
+                                <button type="button" id="tugas-employee-reset-search" class="hidden mt-4 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer">
+                                    Reset Pencarian
+                                </button>
+                            </div>
+                        </main>
                     </div>
 
-                    <main class="flex-1 px-4 py-5 safe-pb">
-                        <div class="flex justify-between items-start gap-2 mb-4 px-1">
-                            <div>
-                                <h3 class="text-sm font-extrabold text-slate-800 tracking-tight">Daftar Tugas Karyawan</h3>
-                                <p class="text-[10px] text-slate-400 mt-0.5 leading-snug">Pekerjaan harian yang belum sempat didaftarkan dapat dipantau di Penilaian &rarr; Belum Terdaftar.</p>
+                    <!-- TAMPILAN 2: DAFTAR TUGAS KARYAWAN TERPILIH -->
+                    <div id="tugas-detail-view" class="hidden flex flex-col flex-1">
+                        <div class="px-4 py-3.5 bg-white/95 backdrop-blur-md border-b lg:border border-slate-200/80 lg:rounded-2xl shadow-sm sticky top-0 lg:static z-20">
+                            <div class="flex items-center gap-3">
+                                <button type="button" id="btn-tugas-back" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 text-xs font-bold transition shrink-0 cursor-pointer">
+                                    <i class="fa-solid fa-arrow-left text-[11px]"></i>
+                                    <span>Kembali</span>
+                                </button>
+                                <div class="flex items-center gap-2.5 min-w-0 flex-1 pl-2.5 border-l border-slate-200">
+                                    <div id="tugas-selected-avatar" class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">KR</div>
+                                    <div class="min-w-0">
+                                        <div id="tugas-selected-name" class="font-extrabold text-sm text-slate-800 leading-tight truncate">-</div>
+                                        <div id="tugas-selected-meta" class="text-[11px] font-medium text-slate-500 mt-0.5 truncate">-</div>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="openTaskModal()" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm shadow-emerald-500/30 transition shrink-0 cursor-pointer">
+                                    <i class="fa-solid fa-plus text-[11px]"></i>
+                                    <span>Tambah Tugas</span>
+                                </button>
                             </div>
-                            <span id="task-count" class="bg-blue-100 text-blue-700 text-[10px] font-black px-2.5 py-1 rounded-md tracking-wider whitespace-nowrap shrink-0">0 TUGAS</span>
                         </div>
 
-                        <div id="loading-tasks" class="hidden flex flex-col items-center justify-center py-12 text-slate-500">
-                            <div class="loader mb-3 text-blue-500"></div>
-                            <p class="text-xs font-medium">Sinkronisasi data...</p>
-                        </div>
-
-                        <div id="empty-tasks" class="hidden flex flex-col items-center justify-center py-12 text-center bg-white rounded-2xl border border-slate-200 border-dashed mt-2">
-                            <div class="w-16 h-16 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center mb-3 text-3xl">
-                                <i class="fa-solid fa-mug-hot"></i>
+                        <main class="flex-1 px-4 py-5 safe-pb">
+                            <div class="flex justify-between items-start gap-2 mb-4 px-1">
+                                <div>
+                                    <h3 class="text-sm font-extrabold text-slate-800 tracking-tight">Daftar Tugas Karyawan</h3>
+                                    <p class="text-[10px] text-slate-400 mt-0.5 leading-snug">Pekerjaan harian yang belum sempat didaftarkan dapat dipantau di Penilaian &rarr; Belum Terdaftar.</p>
+                                </div>
+                                <span id="task-count" class="bg-blue-100 text-blue-700 text-[10px] font-black px-2.5 py-1 rounded-md tracking-wider whitespace-nowrap shrink-0">0 TUGAS</span>
                             </div>
-                            <h4 class="font-bold text-slate-700 text-sm mb-1">Belum Ada Tugas</h4>
-                            <p class="text-[11px] text-slate-500 max-w-[200px] leading-relaxed">Karyawan ini belum memiliki daftar tugas. Klik tombol + untuk menambah.</p>
-                        </div>
 
-                        <div id="tasks-container" class="space-y-3"></div>
+                            <div id="loading-tasks" class="hidden flex flex-col items-center justify-center py-12 text-slate-500">
+                                <div class="loader mb-3 text-blue-500"></div>
+                                <p class="text-xs font-medium">Sinkronisasi data...</p>
+                            </div>
 
-                        <p id="select-helper" class="text-center text-xs text-slate-400 mt-10 font-medium">
-                            <i class="fa-solid fa-arrow-up mb-2 block text-lg animate-bounce"></i>
-                            Silakan pilih karyawan di atas<br>untuk melihat atau mengatur tugas.
-                        </p>
-                    </main>
+                            <div id="empty-tasks" class="hidden flex flex-col items-center justify-center py-12 text-center bg-white rounded-2xl border border-slate-200 border-dashed mt-2">
+                                <div class="w-16 h-16 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center mb-3 text-3xl">
+                                    <i class="fa-solid fa-mug-hot"></i>
+                                </div>
+                                <h4 class="font-bold text-slate-700 text-sm mb-1">Belum Ada Tugas</h4>
+                                <p class="text-[11px] text-slate-500 max-w-[220px] leading-relaxed">Karyawan ini belum memiliki daftar tugas. Klik tombol Tambah Tugas untuk menambahkan.</p>
+                            </div>
 
-                    <button type="button" onclick="openTaskModal()" id="btn-fab-add" disabled aria-label="Tambah tugas baru" class="fixed bottom-6 right-6 w-14 h-14 bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white rounded-full shadow-lg shadow-emerald-500/40 flex items-center justify-center z-30 opacity-0 disabled:opacity-0 disabled:pointer-events-none transform transition-all duration-300 active:scale-90">
+                            <div id="tasks-container" class="space-y-3"></div>
+                        </main>
+                    </div>
+
+                    <button type="button" onclick="openTaskModal()" id="btn-fab-add" disabled aria-label="Tambah tugas baru" class="sm:hidden fixed bottom-6 right-6 w-14 h-14 bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white rounded-full shadow-lg shadow-emerald-500/40 flex items-center justify-center z-30 opacity-0 disabled:opacity-0 disabled:pointer-events-none transform transition-all duration-300 active:scale-90">
                         <i class="fa-solid fa-plus text-xl"></i>
                     </button>
                 </div>
             </div>
-
             <!-- =============================== -->
             <!-- HALAMAN 3: HITUNG GAJI (HRIS)   -->
             <!-- =============================== -->
@@ -795,11 +839,11 @@
     <!-- Modul JavaScript (Urutan Dependency Diperhatikan) -->
     <script src="js/config.js?v=20261230-pages1"></script>
     <script src="js/utils.js"></script>
-    <script src="js/auth.js?v=20261230-paygrid1"></script>
-    <script src="js/employees.js?v=20261230-pages1"></script>
+    <script src="js/auth.js?v=20261230-tasklist1"></script>
+    <script src="js/employees.js?v=20261230-tasklist1"></script>
     <script src="js/holidays.js?v=20261230-pages1"></script>
     <script src="js/evaluation.js?v=20261230-unlisted2"></script>
-    <script src="js/tasks.js?v=20261230"></script>
+    <script src="js/tasks.js?v=20261230-tasklist1"></script>
     <script src="js/payroll.js?v=20261230-paygrid1"></script>
     <script src="js/app.js"></script>
 </body>

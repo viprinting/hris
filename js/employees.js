@@ -67,30 +67,9 @@ function populateEmployeeDropdowns() {
         evalSelect.value = [...evalSelect.options].some(o => o.value === prevEval) ? prevEval : 'all';
     }
 
-    // 2. Dropdown Manajemen Tugas
-    const taskSelect = document.getElementById('employee-select');
-    if (taskSelect) {
-        const prevTask = taskSelect.value || '';
-        taskSelect.innerHTML = '<option value="" disabled selected>PILIH KARYAWAN...</option>' +
-            byName.map(e => `<option value="${escapeAttr(e.id)}">${escapeHtml(e.nama)} (${escapeHtml(e.noid)})</option>`).join('');
-
-        if (prevTask && [...taskSelect.options].some(o => o.value === prevTask)) {
-            taskSelect.value = prevTask;
-        } else {
-            taskSelect.value = '';
-            appState.selectedEmployeeIdTugas = null;
-            const fab = document.getElementById('btn-fab-add');
-            if (fab) {
-                fab.disabled = true;
-                fab.classList.add('opacity-0');
-            }
-            document.getElementById('select-helper')?.classList.remove('hidden');
-            document.getElementById('empty-tasks')?.classList.add('hidden');
-            const tasksContainer = document.getElementById('tasks-container');
-            if (tasksContainer) tasksContainer.innerHTML = '';
-            const taskCount = document.getElementById('task-count');
-            if (taskCount) taskCount.textContent = '0 TUGAS';
-        }
+    // 2. Daftar Karyawan Manajemen Tugas
+    if (typeof syncTugasAfterEmployeesLoad === 'function') {
+        syncTugasAfterEmployeesLoad();
     }
 
     // 3. Dropdown Hitung Gaji

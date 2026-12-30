@@ -110,6 +110,11 @@ function switchTab(tab) {
             loadEvaluationLogs();
         }
     }
+    if (tab === 'tugas' && appState.currentUser) {
+        if (typeof handleTugasTabActivated === 'function') {
+            handleTugasTabActivated();
+        }
+    }
     if (tab === 'gaji' && appState.currentUser) {
         if (typeof handlePayrollTabActivated === 'function') {
             handlePayrollTabActivated();
@@ -314,17 +319,9 @@ function resetViewsAfterLogout() {
     if (typeof setEvalSubTab === 'function') setEvalSubTab('scheduled', false);
 
     // Reset Tugas
-    const tasksContainer = document.getElementById('tasks-container');
-    if (tasksContainer) tasksContainer.innerHTML = '';
-    const taskCount = document.getElementById('task-count');
-    if (taskCount) taskCount.textContent = '0 TUGAS';
-    const fab = document.getElementById('btn-fab-add');
-    if (fab) {
-        fab.disabled = true;
-        fab.classList.add('opacity-0');
+    if (typeof resetTugasViewAfterLogout === 'function') {
+        resetTugasViewAfterLogout();
     }
-    document.getElementById('select-helper')?.classList.remove('hidden');
-    document.getElementById('empty-tasks')?.classList.add('hidden');
 
     // Reset Gaji
     const tableBody = document.getElementById('tableBody');
